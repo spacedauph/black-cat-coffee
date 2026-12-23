@@ -43,3 +43,9 @@ nav button{animation:pop .2s steps(4) backwards}
 @media(prefers-reduced-motion:reduce){#sheet:not([hidden]),nav button{animation:none}}
 @media(orientation:landscape){nav.making{justify-content:flex-start}nav.making .go{flex:none;min-width:130px}}
 .gap{height:20px}
+.print{display:block;image-rendering:pixelated;box-shadow:0 0 0 var(--p) #1d1433;animation:print .9s steps(9) backwards}
+@keyframes print{from{filter:brightness(.15) saturate(0);transform:translateY(-14px)}}
+@media(prefers-reduced-motion:reduce){.print{animation:none}}
+.beside{grid-template-columns:auto auto;justify-content:center;align-items:center;gap:20px}
+.beside .row{flex-direction:column}
+@media(max-width:360px){nav button{padding:6px 8px}}
