@@ -7,7 +7,7 @@ const dayOf=t=>new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeri
 function cardCafe(d,stars){const keep=bM;Object.assign(G,{tall:false,big:false,C:104,edge:136,base:128,lx:42,ly:22,mx:-300,bx:-300,ax:122,ay:112,cup:42,win:[70,14,64,66],art:[0,0,0,0],sill:[102,83]});
  try{room(false);bM=M.slice();weather();drawString();glows()}finally{bM=keep}
  drawCat(...G.sill,{bed:decor.bed,pose:'sit',eyes:stars>=5?'shut':'half',love:stars>=5?.6:0});
- shadow(44,130,27,5);vessel(d.hot?40:42,128,d.hot?92:98,d,{straw:1.24})}
+ shadow(44,130,27,5);vessel(d.hot?40:42,128,d.hot?92:d.whip>.02?84:98,d,{straw:1.24})}
 // latte art is seen from above, with Wybie peeking over the far side of the counter
 function cardArt(d,stars){Object.assign(G,{tall:true,lx:40,ly:0,win:[0,0,0,0]});room(true);const f=floorY(),m=M.slice(f*W),s=S.slice(f*W);
  catShape(()=>{ball(112,f+4,10,9,ID.cat,.26);catHead(102,f-18,stars>=5?'shut':'open',{gaze:[-1,1]})},96,128);M.set(m,f*W);S.set(s,f*W);O.fill(0);

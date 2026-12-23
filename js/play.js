@@ -6,8 +6,9 @@ const cv=$('c'),ctx=cv.getContext('2d'),nav=$('nav'),sheet=$('sheet');
 let img,buf,k=2,mode='home',cur=null,D=newDrink(),pop=null,love=0,doneAt=0,starsShown=0,tick=0;
 const strokeLine=(...a)=>line(...a);
 const TOUCH={on:false,x:0,y:0,sx:0,sy:0,vx:0,vy:0,grab:null,id:null};
-const drinkOf=o=>DRINKS.find(d=>d.id==o.id)||DRINKS[0];
-const stepsFor=d=>['grind','tamp',d.syrup&&'syrup','shot',d.ice&&'ice',d.hot&&'steam','fill',d.whip&&'whip',d.top&&'top',d.art&&'art'].filter(Boolean);
+// o.r = the recipe itself, for drinks the player came up with
+const drinkOf=o=>o.r||DRINKS.find(d=>d.id==o.id)||save.own.find(d=>d.id==o.id)||DRINKS[0];
+const stepsFor=d=>['grind','tamp',d.syrup&&'syrup','shot',d.ice&&'ice',d.hot&&d.fill!='WATER'&&'steam','fill',d.whip&&'whip',d.top&&'top',d.art&&'art'].filter(Boolean);
 const hit=(x,y,X,Y,r)=>Math.hypot(x-X,y-Y)<r;
 const go=(a,b,k)=>a+(b-a)*k;
 const hum=(k,on)=>on?Sound.start(k):Sound.stop(k);
@@ -18,7 +19,8 @@ const spotBench=()=>{const t=G.tall,z=t?1:.8,cx=Math.round(W*(t?.56:.62)),y=t?Ma
 const spotSyrup=()=>{const t=G.tall,z=t?1.3:1.1,m=t?W*.58:W*.68,gap=t?Math.min(58,W*.3):46,b=t?Math.round(Math.min(H*.76,H-72)):H-40;return{z,b,xs:[-1,0,1].map(i=>Math.round(m+i*gap)),nz:-12*z,h:(60*z-13)*(D.hot?1.15:1)}};
 const spotShot=()=>{const t=G.tall,z=t?1:.78,cx=Math.round(W*(t?.55:.62)),b=t?Math.round(Math.min(H*.79,H-76)):H-38,h=t?Math.min(H*.28,116,Math.max(66,b-126)):Math.min(H*.38,b-110*z-2),top=b-(D.hot?h*.62:h);return{z,cx,b,h,hb:Math.round(top-12*z),rest:t?[Math.max(26,cx-72),b-16]:[cx+66,b-14]}};
 const spotSteam=()=>{const t=G.tall,q=t?2.5:2,cx=Math.round(W*(t?.52:.62)),b=t?Math.round(Math.min(H*.78,H-86)):H-38;return{q,cx,b,top:b-26*q,tip:b-32*q}};
-const spotMug=()=>{const t=G.tall,b=t?Math.round(Math.min(H*.78,H-74)):H-36,h=t?W*.78:H*.55,x=Math.round(W*(t?.5:.6))-8;return{x,b,h,R:h*.62*.56,top:b-h*.62}};
+// where the cup stands for cream and sprinkles: a mug, or the glass for iced drinks
+const spotMug=()=>{if(!D.hot){const t=G.tall,b=t?Math.round(Math.min(H*.78,H-74)):H-36,h=Math.round(t?Math.min(H*.34,W*.78):H*.37);return{x:Math.round(W*(t?.5:.6)),b,h,R:h*.28,top:b-h}}const t=G.tall,b=t?Math.round(Math.min(H*.78,H-74)):H-36,h=t?W*.78:H*.55,x=Math.round(W*(t?.5:.6))-8;return{x,b,h,R:h*.62*.56,top:b-h*.62}};
 const cupRim=()=>{const h=D.hot?78*.62:G.ch;return{x:G.cup,top:G.base-h,R:D.hot?h*.56:h*.28}};
 
 /* ---------- the steps. zone = the perfect range, soft = how quickly points fall off outside it ---------- */
@@ -102,7 +104,7 @@ const STEPS={
   auto(){},autoUp(){if(D.milk>.02)judge()},hint(g,t){const r=cupRim(),e=sm(t*1.5);return[mix(G.jug[0]+14,r.x+16,e),mix(G.jug[1]-10,r.top-14,sm(e*1.6))]},
   pose:()=>roomCup({line:true}),back(g,x){shadow(G.cup+2+x,G.base+2,27,5);if(g.y>G.jug[1]-34)shadow(G.jug[0]+14+x,G.jug[1],17,4)},
   front(g,x,y,r){if(g.f>.02&&r){obj=++uid;const m=D.fill=='WATER'?ID.sky:ID.cream,w=1+Math.round(g.f*3);for(let j=g.y+3;j<r.sy+2;j++)rect(g.x+x+1+(still?0:Math.round(Math.sin(j*.22-clock*14)*.45)),j,w,1,m,a=>a==0?1:a==1?.92:.7);for(let i=0;i<g.f*7;i++)put(g.x+x+2+(hash(i,tick)-.5)*13,r.sy-hash(i,tick+3)*5,m,.95);obj=0}jug(g.x+x,g.y+y,g.a*1.08)}},
- whip:{view:'near',row:()=>'WHIPPED CREAM',how:()=>'MOVE IN CIRCLES OVER THE MUG TO SWIRL THE CREAM',max:1.3,zone:[.72,1],soft:.7,now:'LOOKS GREAT! LET GO',over:'THAT IS A LOT OF CREAM.',low:'IT COULD USE A TALLER SWIRL.',high:'THAT IS A LOT OF WHIPPED CREAM!',
+ whip:{view:'near',row:()=>'WHIPPED CREAM',how:()=>'MOVE IN CIRCLES OVER THE '+(D.hot?'MUG':'GLASS')+' TO SWIRL THE CREAM',max:1.3,zone:[.72,1],soft:.7,now:'LOOKS GREAT! LET GO',over:'THAT IS A LOT OF CREAM.',low:'IT COULD USE A TALLER SWIRL.',high:'THAT IS A LOT OF WHIPPED CREAM!',
   start(){const p=spotMug();return{x:p.x+18,y:p.top-26,f:0}},down(g,x,y){return y<spotMug().b&&'can'},move(g,x,y){const p=spotMug(),d=Math.hypot(x-TOUCH.px,y-TOUCH.py);if(Math.abs(x-p.x)<p.R+12&&d>.3){D.whip=Math.min(this.max,D.whip+Math.min(d,14)*.0017);set(D.whip);g.f=.14}},up(){if(D.whip>.03)judge()},
   tick(g,dt){const p=spotMug(),pile=p.top-D.whip*p.R*1.05-6;g.f=Math.max(0,g.f-dt);hum('whip',g.f>0);const on=TOUCH.grab=='can';g.x=go(g.x,on?clamp(TOUCH.x,p.x-p.R,p.x+p.R):auto?p.x+Math.cos(clock*7)*p.R*.5:p.x+18,Math.min(1,dt*16));g.y=go(g.y,on||auto?pile:pile-14,Math.min(1,dt*12))},
   auto(g,dt){D.whip=Math.min(this.max,D.whip+dt*.3);set(D.whip);g.f=.14},autoUp(){judge()},hint(g,t){const p=spotMug();return[p.x+Math.cos(t*12.56)*18,p.top-24+Math.sin(t*12.56)*9]},
@@ -111,7 +113,7 @@ const STEPS={
  top:{view:'near',count:1,row:o=>drinkOf(o).top+' X3',how:o=>'SHAKE THE '+drinkOf(o).top+' UP AND DOWN 3 TIMES',want:()=>3,now:'THAT IS ENOUGH',over:'TOO MANY SHAKES.',low:'A FEW MORE SHAKES NEXT TIME.',high:'THAT WAS PLENTY OF TOPPING.',
   start(){const p=spotMug();return{x:p.x+16,y:0,off:0,dn:0,sh:-9}},rest(){const p=spotMug();return p.top-D.whip*p.R*1.05-24},
   down(g,x,y){g.dn=0;return y<spotMug().b&&'shaker'},move(g,x,y){const d=y-TOUCH.py;if(d>0)g.dn+=d;else if(d<-.4){if(g.dn>7)this.shake(g);g.dn=0}},up(g){if(g.dn>7)this.shake(g);g.dn=0},
-  shake(g){if(val()>=6)return;const p=spotMug();if(Math.abs(g.x-p.x)>p.R+4){say_('OVER THE MUG!');return}D.dust=val()+1;set(D.dust);g.sh=clock;g.shx=g.x;Sound.shake();count()},
+  shake(g){if(val()>=6)return;const p=spotMug();if(Math.abs(g.x-p.x)>p.R+4){say_('OVER THE '+(D.hot?'MUG!':'GLASS!'));return}D.dust=val()+1;set(D.dust);g.sh=clock;g.shx=g.x;Sound.shake();count()},
   tick(g,dt){const p=spotMug(),on=TOUCH.grab=='shaker';g.x=go(g.x,on?TOUCH.x:p.x+16,Math.min(1,dt*18));g.off=go(g.off,on?clamp(TOUCH.y-TOUCH.sy,-34,12):0,Math.min(1,dt*20))},
   auto(g,dt){g.t=(g.t||0)+dt;g.x=spotMug().x;if(g.t>.4&&val()<3){g.t=0;this.shake(g)}},hint(g,t){const p=spotMug();return[p.x+16,this.rest()-14+Math.sin(t*18.8)*9]},
   pose(){const p=spotMug();return{x:p.x,b:p.b,h:p.h}},back(g,x){const p=spotMug();shadow(p.x+4+x,p.b+3,Math.round(p.h*.3),6)},
@@ -290,9 +292,9 @@ function recapRows(){return cur.steps.map((n,i)=>{const q=STEPS[n],v=cur.v[n]??q
 let lastPose=null;
 // works out the space the recap needs, so the drink fits under it (portrait) or beside it (landscape)
 function recap(){const t=G.tall,w=t?W-16:Math.max(82,Math.min(142,Math.round(W*.64-H*.6*(D.hot?.44:.32)-16))),cols=t?2:1,rows=recapRows(),name=wrap(drinkOf(cur.o).name,w),y0=(t?12:10)+name.length*8+17,rh=Math.ceil(rows.length/cols)*8,room=t?(H>320?5:3):Math.floor((H-y0-rh-(Math.min(innerWidth,innerHeight)>600?14:12)-(D.art?Math.ceil(56/unit):W>300?0:16))/8);
- const tips=cur.steps.map((n,i)=>[cur.p[i],tipFor(n)]).filter(a=>a[1]).sort((a,b)=>a[0]-b[0]);let ls=[];for(const[,l]of tips){const a=wrap(l,w-10);if(ls.length&&ls.length+a.length>room)break;ls.push(...a)}if(!tips.length)ls=wrap('EVERY STEP WAS SPOT ON.',w-10);
+ const tips=cur.steps.map((n,i)=>[cur.p[i],tipFor(n)]).filter(a=>a[1]).sort((a,b)=>a[0]-b[0]);let ls=[];for(const[,l]of tips){const a=wrap(l,w-10);if(ls.length&&ls.length+a.length>room)break;ls.push(...a)}if(!tips.length)ls=wrap(cur.o.m?moodOf(cur.o).thanks:'EVERY STEP WAS SPOT ON.',w-10);
  return{w,cols,rows,name,y0,rh,ls,h:rh+ls.length*8+12}}
-const donePose=()=>{const t=G.tall;if(!cur||!cur.p)return lastPose||{x:W>>1,b:Math.round(H*.8),h:H*.4,o:{}};const r=recap();if(D.art){const top=r.y0+r.h+(t?23:0),bot=H-(t?40:6),R=t?Math.min(W*.4,(bot-top)/2.3):Math.min((bot-8)/2.3,(W-r.w-20)*.4),y=t?(top+bot)/2-R*.2:8+R*.95;return lastPose={x:Math.round(t?W*.45:r.w+7+(W-r.w-7)*.47),b:Math.round(y+R*.82),h:R/.56/.62,R0:R,o:{tilt:1}}}const b=t?H-60:H-38,h=t?Math.min(H*.46,W*(D.hot?.78:1.15),(b-r.y0-r.h-6)/(D.hot?(D.whip>.02?1.02:.8):1.13)):H*.6;return lastPose={x:Math.round(W*(t?.5:.64)-(D.hot?t?-W*.01:h*.09:0)),b,h,o:{straw:1.26}}};
+const donePose=()=>{const t=G.tall;if(!cur||!cur.p)return lastPose||{x:W>>1,b:Math.round(H*.8),h:H*.4,o:{}};const r=recap();if(D.art){const top=r.y0+r.h+(t?23:0),bot=H-(t?40:6),R=t?Math.min(W*.4,(bot-top)/2.3):Math.min((bot-8)/2.3,(W-r.w-20)*.4),y=t?(top+bot)/2-R*.2:8+R*.95;return lastPose={x:Math.round(t?W*.45:r.w+7+(W-r.w-7)*.47),b:Math.round(y+R*.82),h:R/.56/.62,R0:R,o:{tilt:1}}}const b=t?H-60:H-38,h=t?Math.min(H*.46,W*(D.hot?.78:1.15),(b-r.y0-r.h-6)/(D.hot?(D.whip>.02?1.02:.8):D.whip>.02?1.3:1.13)):H*.6;return lastPose={x:Math.round(W*(t?.5:.64)-(D.hot?t?-W*.01:h*.09:0)),b,h,o:{straw:1.26}}};
 function doneCard(){const t=G.tall,p=donePose(),I=ID,age=clock-doneAt,n=Math.min(cur.stars,Math.floor((age-.5)/.32));while(starsShown<n)Sound.star(starsShown++);if(starsShown>=5&&starsShown==cur.stars)p.R0?sparkle(p.x,p.b-p.R0*.8,p.R0*1.02):sparkle(p.x,p.b-p.h*.5,p.h*.42);
  const r=recap(),drop=Math.round(Math.max(0,.4-age)*90),X=l=>t?(W-wide(l))>>1:10;let y=(t?12:10)-drop;for(const l of r.name){say(l,X(l)+1,y+1,I.wall,.05);say(l,X(l),y,I.ui,.98);y+=8}stars(t?(W>>1)-21:10,y+2,Math.max(0,starsShown),I.glow,.55);
  y=r.y0-drop;const x=t?8:7;card(x,y,r.w,r.h);const per=Math.ceil(r.rows.length/r.cols),cw=(r.w-6)/r.cols,seen=still?99:(age-.35)/.13;
