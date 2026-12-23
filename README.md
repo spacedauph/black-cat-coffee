@@ -10,7 +10,7 @@ Plain HTML, CSS and JavaScript. No packages, no build step, no image or sound fi
 
 | File | What it holds |
 | --- | --- |
-| `js/data.js` | Drinks, latte art patterns, syrups, cups, decorations, seasons. Edit this to add content; `at` is the stars needed to unlock. |
+| `js/data.js` | Drinks, latte art patterns, syrups, cups, decorations, seasons. Edit this to add content; `at` is the stars needed to unlock, `card` the stamp card that earns it. |
 | `js/engine.js` | The pixel painter, lettering, day and night colors |
 | `js/drink.js` | Glass, mug, jug, syrup bottle |
 | `js/latte.js` | Latte art: how poured milk spreads and folds, how a picture is judged, and the pictures hung across the window |
@@ -18,6 +18,7 @@ Plain HTML, CSS and JavaScript. No packages, no build step, no image or sound fi
 | `js/scene.js` | Layout, café, window, weather, close-up props |
 | `js/sound.js` | All sounds and music |
 | `js/play.js` | Every hands-on step, scoring, moves between steps |
+| `js/special.js` | Today's special: the chalkboard, the stamp card, the decorations it earns |
 | `js/game.js` | Orders, unlocks, saving, menus, main loop |
 
 `manifest.webmanifest` and `icons/` give the game its name and icon on a Home Screen. `.nojekyll` tells GitHub Pages to serve the files as they are.
