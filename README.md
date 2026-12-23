@@ -37,4 +37,4 @@ GitHub Pages serves the `main` branch. Anything merged into `main` is live a min
 
 ## Saved progress
 
-Progress is stored in the browser (`localStorage`, key `coffee-save`), so each device and browser keeps its own. Renaming that key or changing the web address starts everyone from zero.
+Progress is stored in the browser (`localStorage`, key `coffee-save`), so each device and browser keeps its own. A half-made drink is kept there too (key `coffee-half`) until it is finished or quit. Renaming that key or changing the web address starts everyone from zero.

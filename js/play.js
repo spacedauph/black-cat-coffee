@@ -238,7 +238,9 @@ cv.addEventListener('keydown',e=>{if(e.key==' '){e.preventDefault();Sound.wake()
 const autoOff=()=>{if(!auto)return;auto=false;if(mode!='step')return;const s=st();if(s.autoUp)s.autoUp(cur.g);else if(!s.count){if(key()=='tamp'){if(val()>3)s.up(cur.g)}else if(val()>0)judge()}};
 cv.addEventListener('keyup',e=>{if(e.key==' ')autoOff()});cv.addEventListener('blur',autoOff);
 addEventListener('keydown',e=>{if(e.key=='Escape')closeSheet()});
-addEventListener('resize',()=>{let_go();wyb.m='';wyb.ice=null;layout();if(mode=='step'&&!trip){const s=st(),n=s.start(),o=cur.g;cur.g={...n,...Object.fromEntries(Object.entries(o).filter(([k])=>!['x','y','fly','held','spl','l','want','to'].includes(k)))};if(o.lock)[cur.g.x,cur.g.y]=spotBench().lock;if(key()=='shot'&&o.st)[cur.g.x,cur.g.y]=s.mount()}});
+// puts a step's things back in place for the screen as it is now, keeping how far it got
+function refit(){const s=st(),n=s.start(),o=cur.g;cur.g={...n,...Object.fromEntries(Object.entries(o).filter(([k])=>!['x','y','fly','held','spl','l','want','to'].includes(k)))};if(o.lock)[cur.g.x,cur.g.y]=spotBench().lock;if(key()=='shot'&&o.st)[cur.g.x,cur.g.y]=s.mount()}
+addEventListener('resize',()=>{let_go();wyb.m='';wyb.ice=null;layout();if(mode=='step'&&!trip)refit()});
 
 /* ---------- moving between scenes ----------
    One camera for the whole game. Close-up steps sit side by side along the counter, so the camera slides past them.
