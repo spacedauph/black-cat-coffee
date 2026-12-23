@@ -75,4 +75,4 @@ function paint(buf,flat){const h=HOUR.now,on=lampOn,amb=flat?.95:on?h.amb:h.amb-
   if(t!=1){const k=amb+L[i]*pow+LW[i]*win;if(t==2){const q=.62+k*.36;s*=q<0?0:q>1.04?1.04:q}else s*=k}
   const c=Math.floor(s*n+GRIT[m*16+row+(x&3)]);buf[i]=PAL[m*8+(c<0?0:c>=n?n-1:c)]}}}
 // draw something small on its own little canvas (used for menu pictures)
-function snap(w,h,fn){const k=[W,H,M,S,O,L,LW,G,obj,uid];alloc(w,h);G={lx:-20,ly:0};obj=uid=0;const c=document.createElement('canvas');try{fn();c.width=w;c.height=h;const g=c.getContext('2d'),im=g.createImageData(w,h);paint(new Uint32Array(im.data.buffer),true);g.putImageData(im,0,0)}finally{[W,H,M,S,O,L,LW,G,obj,uid]=k}return c}
+function snap(w,h,fn,flat=true){const k=[W,H,M,S,O,L,LW,G,obj,uid];alloc(w,h);G={lx:-20,ly:0};obj=uid=0;const c=document.createElement('canvas');try{fn();c.width=w;c.height=h;const g=c.getContext('2d'),im=g.createImageData(w,h);paint(new Uint32Array(im.data.buffer),flat);g.putImageData(im,0,0)}finally{[W,H,M,S,O,L,LW,G,obj,uid]=k}return c}

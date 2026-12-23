@@ -54,3 +54,17 @@ nav button{animation:pop .2s steps(4) backwards}
 #name:focus-visible{outline:3px solid #ffd268;outline-offset:4px}
 .chooser [aria-disabled=true]{background:#dcc4a0;cursor:default}
 @media(min-width:601px) and (min-height:601px){#name{min-height:60px;font-size:24px}}
+/* the stamp card */
+.stampcard{display:grid;gap:10px;justify-items:center;padding:12px 10px;background:#fff5d6;box-shadow:inset 0 calc(-2*var(--p)) 0 #cfa98a,0 0 0 var(--p) #1d1433}
+.stamps{display:flex;gap:8px;justify-content:center}
+.stamp{display:grid;gap:6px;justify-items:center;align-content:start}
+.stamp.new{animation:stamp .3s steps(5) .3s backwards}
+@keyframes stamp{from{transform:scale(2.6) rotate(-20deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.stamp.new{animation:none}}
+.print{display:block;image-rendering:pixelated;box-shadow:0 0 0 var(--p) #1d1433;animation:print .9s steps(9) backwards}
+@keyframes print{from{filter:brightness(.15) saturate(0);transform:translateY(-14px)}}
+@media(prefers-reduced-motion:reduce){.print{animation:none}}
+.beside{grid-template-columns:auto auto;justify-content:center;align-items:center;gap:20px}
+.beside .row{flex-direction:column}
+@media(max-width:360px){nav button{padding:6px 8px}}
+@media(max-width:440px){nav:has(>:nth-child(5)){gap:4px;padding:0 4px}nav:has(>:nth-child(5)) button{padding:6px 5px}}

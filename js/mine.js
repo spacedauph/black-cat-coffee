@@ -39,7 +39,8 @@ function nameIdea(d){const first=[...(d.hot?['COZY','FIRESIDE','SLOW MORNING','W
 function showDesign(from){if(from)draft={...cleanDrink(from),cup:from.cup||save.cup};draft=draft||blank();const d=draft,old=save.own.find(q=>q.id&&q.id==d.id),again=()=>showDesign();
  const name=document.createElement('input');name.type='text';name.id='name';name.maxLength=NAME;name.value=d.name;name.placeholder='TAP TO NAME IT';name.autocomplete='off';name.spellcheck=false;name.setAttribute('autocapitalize','characters');name.setAttribute('enterkeyhint','done');name.setAttribute('aria-label','name of your drink');
  name.addEventListener('input',e=>{d.name=cleanName(name.value);if(!e.isComposing&&name.value!=d.name)name.value=d.name});name.addEventListener('change',()=>{name.value=d.name});name.addEventListener('blur',()=>scrollTo(0,0));name.addEventListener('keydown',e=>{if(e.key=='Enter')name.blur()});
- const full=!old&&save.own.length>=OWN,add=()=>{d.name=d.name.trim()||nameIdea(d);const q=cleanDrink({...d,id:old?old.id:'my'+Date.now().toString(36)});if(old)save.own[save.own.indexOf(old)]=q;else save.own.push(q);draft=null;keep();Sound.gift();announce(q.name+' is on the menu');
+ const full=!old&&save.own.length>=OWN,add=()=>{d.name=d.name.trim()||nameIdea(d);const q=cleanDrink({...d,id:old?old.id:'my'+Date.now().toString(36)});if(old)save.own[save.own.indexOf(old)]=q;else save.own.push(q);draft=null;if(mode=='done'&&cur.o.r)cur.o.r.name=q.name; // the drink just made gets its new name too, also on its picture card
+  keep();Sound.gift();announce(q.name+' is on the menu');
   if(mode=='home')showOrder(ownOrder(q));else{closeSheet();buttons()}};
  openSheet(old?'CHANGE YOUR DRINK':'DESIGN YOUR OWN',null,'',[chooser(d,again,{cup:1}),T('NAME'),box('row',name,btn('NAME IDEA',()=>{d.name=nameIdea(d);again()})),
   ...(full?[T('YOUR MENU IS FULL. REMOVE A DRINK TO ADD THIS ONE.',{c:'#85443a',max:sheetW()-50})]:[]),
