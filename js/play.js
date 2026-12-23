@@ -70,7 +70,7 @@ const STEPS={
   up(g,w){if(w=='swing'&&g.st==1&&g.q<.15)g.q=0},
   tick(g,dt){const p=spotShot();if(g.st==0&&!TOUCH.grab){g.x=go(g.x,p.rest[0],dt*9);g.y=go(g.y,p.rest[1],dt*9)}if(TOUCH.grab!='lever'){g.lev=go(g.lev,g.run?1:0,Math.min(1,dt*12))}hum('shot',!!g.run);if(g.run){set(Math.min(this.max,val()+dt*4));D.shot=clamp((val()-2)/25);if(val()>=this.max)this.halt(g)}},
   auto(g,dt){if(cur.locked)return;if(g.st<2){g.st=2;g.q=1;[g.x,g.y]=this.mount();Sound.clunk()}if(!g.run){g.lev=1;this.flip(g)}},autoUp(g){if(g.run){g.lev=0;this.halt(g)}},
-  hint(g,t){const p=spotShot(),m=this.mount(),e=sm(t*1.5);if(g.st==0)return[mix(p.rest[0],m[0],e),mix(p.rest[1],m[1],e)+8];if(g.st==1)return[m[0]+mix(-40,16,e)*p.z,m[1]+16*p.z];if(g.run)return null;const l=leverAt(p.cx,p.hb,p.z,e);return[l[2],l[3]]},
+  hint(g,t){const p=spotShot(),m=this.mount(),e=sm(t*1.5);if(g.st==0)return[mix(p.rest[0],m[0],e),mix(p.rest[1],m[1],e)+8];if(g.st==1)return[m[0]+mix(-40,16,e)*p.z,m[1]+16*p.z];if(g.run&&val()<20)return null;const l=leverAt(p.cx,p.hb,p.z,g.run?1-e:e);return[l[2],l[3]]},
   pose(){const p=spotShot();return{x:p.cx,b:p.b,h:p.h}},
   back(g,x,y){const p=spotShot();machineBack(p.cx+x,p.hb,p.z,p.b)},
   front(g,x,y,r){const p=spotShot(),m=this.mount(),v=val();groupHead(p.cx+x,p.hb+y,p.z,g.lev,g.run?.72+Math.sin(clock*20)*.02:clamp(g.lev*.3));if(g.st==0)shadow(g.x+x,Math.max(g.y+20,p.b),20,3);filterUp(g.x+x,g.y+y,p.z*(g.st?1:1),g.st==0?.9:mix(-1.25,.45,g.q));
@@ -132,7 +132,7 @@ STEPS.art={view:'near',tilt:1,row:o=>o.a=='free'?'FREE POUR':'POUR A '+artOf(o.a
  at(u,v){const q=artShape();return[q.cx+u*q.rx,q.y0+v*q.rs]},
  // a tap anywhere starts the milk where the next move begins, and from there it follows the finger
  down(g,x,y){if(cur.locked)return;const p=this.to(x,y),a=artOf(cur.o.a);if(a.free){const[jx,jy]=this.rest(),[nx,ny]=this.stand(),out=Math.hypot(...p)>1,pick=!out?'':Math.abs(x-nx)<15&&y>ny-42&&y<ny+16?'pen':g.tool=='pen'&&x>jx-4&&x<jx+42&&y>jy-6&&y<jy+54?'jug':'';if(pick){this.swap(g,pick);return}
-   if(g.tool=='pen'){if(out)return;g.s.lines.push({p,w:NIB});g.still=1;g.rev++;[g.nx,g.ny]=[x,y-7];return'pen'}if(g.s.used>=JUG)return}const last=!a.free&&this.stage(g,a)>=movesOf(a)-1;g.trail=[];g.path=[p];g.wait=0;g.over=0;this.begin(g,p,a.free?(Math.hypot(...p)<.95?p:[0,0]):this.mark(g,a),last);const[X,Y]=this.at(...g.from);g.x=X+3;g.y=Y-20;g.a=.5;return'pour'},
+   if(g.tool=='pen'){if(out)return;g.s.lines.push({p,w:NIB});g.still=1;g.rev++;[g.nx,g.ny]=[x,y-7];return'pen'}if(g.s.used>=JUG){say_('THE JUG IS EMPTY');return}}const last=!a.free&&this.stage(g,a)>=movesOf(a)-1;g.trail=[];g.path=[p];g.wait=0;g.over=0;this.begin(g,p,a.free?(Math.hypot(...p)<.95?p:[0,0]):this.mark(g,a),last);const[X,Y]=this.at(...g.from);g.x=X+3;g.y=Y-20;g.a=.5;return'pour'},
  begin(g,p,at,swipe){liftJug(g.s);const a=artOf(cur.o.a);if(!a.free&&!a.wiggle)g.s.at=g.n+1; // topping up a ring stays one layer
   g.s.pull=swipe;g.from=[...at];g.off=[at[0]-p[0],at[1]-p[1]]},
  move(g,x,y,w){if(w=='pen'){const l=g.s.lines[g.s.lines.length-1].p,p=this.to(x,y),r=Math.hypot(...p),n=l.length;if(r>.93){p[0]*=.93/r;p[1]*=.93/r}if(Math.hypot(p[0]-l[n-2],p[1]-l[n-1])>(g.still?.05:.03)){if(g.still)g.s.lines[g.s.lines.length-1].w=NIB;g.still=0;l.push(...p);g.rev++}return}g.path.push(this.to(x,y))},
@@ -141,7 +141,7 @@ STEPS.art={view:'near',tilt:1,row:o=>o.a=='free'?'FREE POUR':'POUR A '+artOf(o.a
  stand:()=>{const p=spotArt();return G.tall?[Math.max(12,p.x-p.R*.93),p.y+p.R*1.16]:[p.x-p.R-9,p.y+p.R*.72]},
  swap(g,t){g.tool=t;Sound.tap();fresh();announce(t+'. '+advice())},
  // every lift is one step that UNDO can take back
- note(g){g.past.push(g.now||{s:{...newPour(),dust:dustSpots(D.dust)},m:g.m0});if(g.past.length>12)g.past.shift();g.now={s:copyPour(g.s),m:D.milk};if(g.past.length==1)buttons()},
+ note(g){g.past.push(g.now||{s:{...newPour(),dust:dustSpots(D.dust)},m:g.m0});if(g.past.length>12)g.past.shift();g.now={s:copyPour(g.s),m:D.milk};if(g.past.length==1)buttons();if(g.tool=='pen')learn('art:pen');else if(g.past.length>1)learn('art:free')},
  undo(g){const q=g.past.pop();if(!q)return;g.now=q;g.s=copyPour(q.s);D.milk=q.m;g.rev++;artField=null;this.keepArt(g);Sound.tap();fresh();if(!g.past.length)buttons()},
  keepArt(g){const any=g.s.blobs.length||g.s.lines.length;set(any?1:0);cur.art=any?{score:100,tip:''}:null;D.art=any?packArt(develop(g.s,128)):''},
  // where the milk really goes. While a ring fills it stays inside the ring, so a wandering finger can't draw a stray line
@@ -206,6 +206,9 @@ function adviceKind(){const s=st(),n=key(),v=n=='fill'?level(D):cur.v[n]??s.from
 function advice(){const s=st(),a=adviceKind(),held=TOUCH.grab||auto,out=cur.redo?' REDO IT, OR TAP NEXT TO KEEP IT':' TAP NEXT TO CARRY ON',thin=key()=='steam'&&cur.foam<.5;
  if(a=='go')return s.how(cur.o,cur.g);if(a=='now')return thin&&!held?'HOT ENOUGH, BUT NOT MUCH FOAM.'+out:scoreStep(key())>=99&&(cur.locked||!held&&!cur.g.run)?'JUST RIGHT!':s.now;
  return(a=='wrong'?'WRONG BOTTLE.':s[a])+(held&&key()=='steam'?' LOWER THE JUG':out)}
+// what the card says. Once a step has been done before it stays quiet, apart from naming a miss
+const stepKey=()=>howKey(key(),drinkOf(cur.o),cur.o.a,cur.g.tool);
+function cardText(){if(!knows(stepKey()))return advice();const a=adviceKind();if(a=='go')return'';if(a=='now')return key()=='steam'&&cur.foam<.5&&!TOUCH.grab&&!auto?'HOT ENOUGH, BUT NOT MUCH FOAM.':'';return a=='wrong'?'WRONG BOTTLE.':st()[a]}
 const wrongPumps=()=>{const i=cur.kinds.indexOf(drinkOf(cur.o).syrup);return cur.n.reduce((a,b,j)=>a+(j==i?0:b),0)};
 const starsFor=p=>p>=93?5:p>=80?4:p>=64?3:p>=45?2:1;
 const say_=t=>{pop={t,at:clock};announce(t)};
@@ -277,12 +280,12 @@ function prop(n,g,x,cup,d){if(Math.abs(x)>W*1.12)return;if(n=='home'&&!cup){boar
 function ticket(off=0){const o=cur.o,d=drinkOf(o),all=cur.steps.map((n,i)=>[cur.free?'JUST FOR FUN':STEPS[n].row(o),i]),n=G.tall&&H>320?all.length:G.tall?3:4,from=n==all.length?0:clamp(cur.i-1,0,Math.max(0,all.length-n)),rows=all.slice(from,from+n),w=Math.max(wide(d.name),...all.map(r=>wide(r[0])+9))+11,h=17+rows.length*8,Y=6-Math.round(off);
  card(5,Y,w,h);rect(5+w/2-6,Y-3,12,5,ID.steel,(i,j)=>.9-j*.15);say(cur.free?'FREE POUR':d.name,10,Y+5,ID.ui,.05);rect(10,Y+12,w-10,1,ID.ui,.52);
  rows.forEach(([t,i],j)=>{const y=Y+16+j*8;if(i<cur.i)say('=',10,y,ID.ui,.42);else if(i==cur.i)for(let a=0;a<3;a++)rect(10+a,y+a,1,5-a*2,ID.ui,.42);say(t,18,y,ID.ui,i==cur.i?.05:i<cur.i?.55:.22)});return[5,6,w,h]}
-function hud(n,g,off,box){const s=STEPS[n],o=cur.o,[,ty,tw,th]=box,w=G.tall?Math.min(W-16,176):Math.max(tw,88),ls=wrap(n==key()&&mode=='step'?(told=advice()):told,w-10),foam=n=='steam',h=ls.length*8+18+(foam?8:0),foot=Math.ceil((Math.min(innerWidth,innerHeight)>600?82:66)/unit),x=G.tall?(W-w)>>1:5-Math.round(off*(w+12)),y=Math.round((G.tall?(s.view=='near'?H-foot-h-6:Math.min(G.edge+12,H-foot-h-4)):ty+th+7)+(G.tall?off*(h+foot+14):0));
+function hud(n,g,off,box){const s=STEPS[n],o=cur.o,[,ty,tw,th]=box,w=G.tall?Math.min(W-16,176):Math.max(tw,88),ls=wrap(n==key()&&mode=='step'?(told=cardText()):told,w-10),foam=n=='steam',h=ls.length*8+18+(foam?8:0),foot=Math.ceil((Math.min(innerWidth,innerHeight)>600?82:66)/unit),x=G.tall?(W-w)>>1:5-Math.round(off*(w+12)),y=Math.round((G.tall?(s.view=='near'?H-foot-h-6:Math.min(G.edge+12,H-foot-h-4)):ty+th+7)+(G.tall?off*(h+foot+14):0));
  card(x,y,w,h);ls.forEach((l,i)=>say(l,x+5,y+5+i*8,ID.ui,.12));let by=y+ls.length*8+5;const v=cur.v[n]??s.from??0;
  if(s.meter)s.meter(n==key()&&mode=='step'?cur.g:trip.g,x+5,by,w-10);
  else if(s.want){const t=s.want(o);for(let i=0;i<Math.max(t,v);i++)ell(x+8+i*10,by+4,3,3,ID.ui,i<v?(i<t?.42:.2):.55)}
  else{const q0=n=='fill'?level(D):v,lo=s.from||0,bw=w-10,q=a=>Math.round(clamp((a-lo)/(s.max-lo))*(bw-2));if(foam){say('FOAM',x+5,by+1,ID.ui,.22);rect(x+28,by,bw-23,6,ID.ui,.03);rect(x+29,by+1,bw-25,4,ID.ui,.55);rect(x+29,by+1,Math.round((bw-25)*clamp((cur.foam||0)/.6)),4,cur.foam>=.5?ID.glow:ID.ui,cur.foam>=.5?.6:.42);by+=8}
-  rect(x+5,by,bw,9,ID.ui,.03);rect(x+6,by+1,bw-2,7,ID.ui,.55);rect(x+6,by+1,q(q0),7,ID.ui,q0>s.zone[1]?.22:.42);const z0=q(s.zone[0]),z1=q(s.zone[1]);rect(x+6+z0,by+1,Math.max(3,z1-z0),7,ID.glow,q0>=s.zone[0]?.75:.55);rect(x+5+q(q0),by-1,2,11,ID.ui,.02);if(s.unit)say(Math.round(q0)+' '+s.unit,x+8,by+2,ID.ui,q(q0)>30?.95:.05)}
+  rect(x+5,by,bw,9,ID.ui,.03);rect(x+6,by+1,bw-2,7,ID.ui,.55);rect(x+6,by+1,q(q0),7,ID.ui,q0>s.zone[1]?.22:.42);const z0=q(s.zone[0]),z1=q(s.zone[1]);rect(x+6+z0,by+1,Math.max(3,z1-z0),7,ID.glow,q0>=s.zone[0]?.75:.55);if(n==key()&&mode=='step'&&q0>=s.zone[0]&&q0<=s.zone[1])for(const j of[-1,9])rect(x+5,by+j,bw,1,ID.glow,.75);rect(x+5+q(q0),by-1,2,11,ID.ui,.02);if(s.unit)say(Math.round(q0)+' '+s.unit,x+8,by+2,ID.ui,q(q0)>30?.95:.05)}
  if(pop&&off<.01&&clock-pop.at<2.2){const pw=wide(pop.t)+10,below=!G.tall&&s.tilt,px=G.tall?(W-pw)>>1:below?x:clamp(x+w+6,0,W-pw-4),py=G.tall?y-17-Math.min(3,(clock-pop.at)*12):below?y+h+6:y+2;rect(px,py,pw,13,ID.ui,(i,j)=>j==0||j==12||i==0||i==pw-1?.05:.95);say(pop.t,px+5,py+4,ID.ui,.42)}}
 
 /* ---------- drawing the current moment ---------- */
@@ -302,7 +305,7 @@ function doneCard(){const t=G.tall,p=donePose(),I=ID,age=clock-doneAt,n=Math.min
  r.rows.forEach(([a,v,ok],i)=>{if(i>seen)return;const cx=Math.round(x+5+(i/per|0)*cw),cy=y+5+(i%per)*8;say(ok?'=':'X',cx,cy,I.ui,ok?.42:.2);say(a,cx+9,cy,I.ui,ok?.22:.05);say(v,Math.round(cx+cw-(i<per&&r.cols>1?10:5)-wide(v)),cy,I.ui,ok?.42:.05)});
  rect(x+5,y+r.rh+5,r.w-10,1,I.ui,.52);if(starsShown>=cur.stars)r.ls.forEach((l,i)=>say(l,x+5,y+r.rh+9+i*8,I.ui,.12))}
 function homeCard(off){const g=nextGift(),b=g?'NEXT GIFT IN '+g:'ALL GIFTS FOUND',w=wide(b)+11,y=6-Math.round(off);card(5,y,w,21);rect(5+w/2-6,y-3,12,5,ID.steel,(i,j)=>.9-j*.15);say('* '+save.stars,10,y+5,ID.ui,.42);say(b,10,y+13,ID.ui,.15)}
-function helper(){const s=st(),idle=clock-cur.touch;if(TOUCH.grab||auto||cur.locked||cur.ready||idle<1||adviceKind()!='go')return;const t=((idle-1)/1.9)%1,p=s.hint(cur.g,t);if(p&&t<.92)hand(p[0],p[1],t>.08&&t<.86)}
+function helper(){const s=st(),idle=clock-cur.touch;a=adviceKind();if(TOUCH.grab||auto||cur.locked||cur.ready||a!='go'&&!(a=='now'&&cur.g.run))return;const t=handTime(idle,knows(stepKey()));if(t!=null)showHand(s.hint(cur.g,t),t)}
 function frame(){if(!W||!bM)return;tick++;O.fill(0);obj=uid=0;
  if(trip){drawTrip();const e=clamp(trip.t/trip.dur),{from,to}=trip;if(from=='home')homeCard(e*60);if(to=='home')homeCard((1-e)*60);if(from=='visit'||to=='visit')Visit.fly();if(cur&&mode=='step'){const b=ticket(from=='home'?(1-ease(e))*110:0);if(STEPS[from]&&e<.4)hud(from,trip.g,ease(e*2.5),b);if(e>.55)hud(to,cur.g,1-ease((e-.55)/.45),b)}}
  else{const n=mode=='step'?key():mode;if(viewOf(n)=='near')camY=lineOf(n);if(n=='art')artScene(cur.g);else{viewOf(n)=='near'?nearBase():roomBase();if(viewOf(n)=='near')wybPeek();scenery(n,cur?.g,0,0,true)}if(viewOf(n)=='room')wybCounter();if(mode=='home'){homeCard(0);Visit.sign()}else if(mode=='visit')Visit.draw();else if(mode=='done'){doneCard();wybSneak()}else{hud(n,cur.g,0,ticket());helper()}}

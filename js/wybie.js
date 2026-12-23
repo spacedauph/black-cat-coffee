@@ -15,13 +15,13 @@ const FULL=3,HOUR_MS=36e5;
 // f = points, food and fun = how hungry and playful he is, at = when those last filled up, seen = the last rank celebrated
 const tidyPal=p=>{p=p&&typeof p=='object'?p:{};const n=(v,d,hi)=>Number.isFinite(+v)&&v!=null?clamp(+v,0,hi):d;return{f:n(p.f,0,1e6),food:n(p.food,FULL,FULL),fun:n(p.fun,FULL,FULL),at:n(p.at,0,1e15),seen:n(p.seen,0,RANKS.length-1)}};
 const rank=()=>{let r=0;RANKS.forEach((q,i)=>{if(save.pal.f>=q.at)r=i});return r};
-const knows=q=>rank()>=q.lv;
+const unlocked=q=>rank()>=q.lv;
 function refill(){const p=save.pal,now=Date.now(),h=Math.floor((now-p.at)/HOUR_MS);if(h<0||p.food>=FULL&&p.fun>=FULL)p.at=now;else if(h>0){p.food=Math.min(FULL,p.food+h);p.fun=Math.min(FULL,p.fun+h);p.at=now}}
 function drink(){refill();const p=save.pal;p.f++;p.food=Math.min(FULL,p.food+1);p.fun=Math.min(FULL,p.fun+1)}
-function gain(kind,q,msg){const p=save.pal;refill();if(p[kind]>0){p[kind]--;p.f+=q.fav?3:2;pop=q.fav?'HIS FAVORITE!':msg;keep()}else pop=msg;popAt=clock;love=1;purr()}
+function gain(kind,q,msg){const p=save.pal;refill();learn('wyb:'+q.id);learn('wyb:'+tab);if(p[kind]>0){p[kind]--;p.f+=q.fav?3:2;pop=q.fav?'HIS FAVORITE!':msg;keep()}else pop=msg;popAt=clock;love=1;purr()}
 
 /* ---------- state while visiting ---------- */
-let tab='TREATS',pick=null,held=null,toy=null,foods=[],path=null,pop='',popAt=-9,note='',cream=0,auto=0;
+let tab='TREATS',pick=null,held=null,toy=null,foods=[],path=null,pop='',popAt=-9,note='',cream=0,auto=0,quiet=0;
 const c={x:0,h:0,d:1,act:'sit',t:0,goal:null};
 const LAST={eat:1.7,no:1.5,crouch:.6,pounce:.5,bat:.3,happy:1.1,boop:.8,spin:1,roll:1.7,hopin:.45,five:5,clap:.7};
 const act=(a,o={})=>Object.assign(c,{act:a,t:0,goal:null,h:0},o);
@@ -29,12 +29,12 @@ const lineY=()=>Math.round(H*(G.tall?.56:.5)),floor=()=>lineY()+(G.tall?Math.min
 const inX=(x,m=20)=>clamp(x,m,W-m);
 const purr=()=>{Sound.start('purr');clearTimeout(cv.purr);cv.purr=setTimeout(()=>Sound.stop('purr',.8),2200)};
 const mouth=()=>[c.x,floor()-(c.act=='beg'?33:20)];
-function open(){if(trip||mode!='home')return;closeSheet();const old=D;refill();love=0;wyb.m='';tab='TREATS';pick=held=toy=path=null;foods=[];pop=note='';cream=0;act('sit',{x:homeX(),d:-1});from=wybSpot();mode='visit';travel('home','visit',old);buttons();announce('Wybie hops down. '+tip())}
+function open(){if(trip||mode!='home')return;closeSheet();const old=D;refill();love=0;wyb.m='';tab='TREATS';pick=held=toy=path=null;foods=[];pop=note='';quiet=clock+.95;cream=0;act('sit',{x:homeX(),d:-1});from=wybSpot();mode='visit';travel('home','visit',old);buttons();announce('Wybie hops down. '+tip())}
 function leave(){if(trip)return;held=toy=path=null;foods=[];creamNose=false;cream=0;love=0;napAt=clock;perch=0;goHome('visit')}
 let from=[0,0];
-const setTab=t=>{tab=t;pick=null;note='';held=null;if(t!='TOYS'&&toy){toy=null;if(c.act!='sit')act('sit')}buttons();announce(tip())};
+const setTab=t=>{tab=t;quiet=clock;pick=null;note='';held=null;if(t!='TOYS'&&toy){toy=null;if(c.act!='sit')act('sit')}buttons();announce(tip())};
 const navButtons=()=>[...Object.keys(TRAY).map(t=>btn(t,()=>setTab(t),{sel:t==tab})),btn('DONE',leave)];
-function tip(){if(note)return note;if(pick)return pick.name+': '+pick.how;const p=save.pal;
+function tip(){if(note)return note;if(pick)return knows('wyb:'+pick.id)?'':pick.name+': '+pick.how;if(knows('wyb:'+tab))return'';const p=save.pal;
  if(tab=='TREATS')return p.food>0?'DRAG A TREAT OUT TO HIM':'HE IS FULL. HE GETS HUNGRY AGAIN AFTER YOUR NEXT DRINK';
  if(tab=='TOYS')return p.fun>0?'DRAG A TOY OUT TO PLAY':'HE IS WORN OUT, BUT HE WILL STILL PLAY';
  return'TAP A TRICK TO SEE HOW TO ASK FOR IT'}
@@ -47,15 +47,15 @@ function celebrate(){const r=rank();if(r<=save.pal.seen||c.act!='sit'||held||foo
 const slot=i=>G.tall?[Math.round(W/2+(i-1.5)*(Math.min(W-10,220)/4)),H-Math.ceil((Math.min(innerWidth,innerHeight)>600?82:66)/unit)-19]:[W-22-(3-i)*35,H-20];
 // a fingertip hides about this much, so whatever is held floats above it. The wand is longer, because its feather hangs down
 const LIFT_CSS=48,DANGLE=22,above=()=>Math.round(LIFT_CSS/unit),overTray=(x,y)=>[0,1,2,3].some(i=>{const[a,b]=slot(i);return Math.abs(x-a)<20&&Math.abs(y-b)<20});
-function down(x,y){const i=[0,1,2,3].find(i=>{const[a,b]=slot(i);return Math.abs(x-a)<17&&Math.abs(y-b)<17});note='';
- if(i!=null){const q=TRAY[tab][i];if(!knows(q)){note='HE HAS TO BE '+RANKS[q.lv].name+' FIRST';pick=null;Sound.soft();announce(note);return true}pick=q;Sound.tap();announce(tip());if(tab=='TRICKS')return true;if(tab=='TOYS'){if(c.act=='inbox'||c.act=='hopin'||c.act=='run')act('sit');toy=null}const up=q.id=='wand'?above()*1.7+DANGLE:above(),ox=q.id=='wand'?-14:0;held={id:q.id,x:x+ox,y:y-up,ox,oy:-up,left:1};if(q.id=='wand')Object.assign(held,{fx:x+ox,fy:y-up+DANGLE,vx:0,vy:0,got:0,calm:0});return true}
+function down(x,y){quiet=clock;const i=[0,1,2,3].find(i=>{const[a,b]=slot(i);return Math.abs(x-a)<17&&Math.abs(y-b)<17});note='';
+ if(i!=null){const q=TRAY[tab][i];if(!unlocked(q)){note='HE HAS TO BE '+RANKS[q.lv].name+' FIRST';pick=null;Sound.soft();announce(note);return true}pick=q;Sound.tap();announce(tip());if(tab=='TRICKS')return true;if(tab=='TOYS'){if(c.act=='inbox'||c.act=='hopin'||c.act=='run')act('sit');toy=null}const up=q.id=='wand'?above()*1.7+DANGLE:above(),ox=q.id=='wand'?-14:0;held={id:q.id,x:x+ox,y:y-up,ox,oy:-up,left:1};if(q.id=='wand')Object.assign(held,{fx:x+ox,fy:y-up+DANGLE,vx:0,vy:0,got:0,calm:0});return true}
  if(toy&&hit(x,y,toy.x,toy.y-6,toy.id=='box'?20:16)&&(toy.id=='box'||!hit(x,y,c.x,floor()-24,9))){if(toy.id=='mouse'){if(c.act=='run')act('sit');Object.assign(toy,{pull:1,x0:toy.x,vx:0});held={id:'pull'}}else if(toy.id=='yarn'){held={id:'yarn',x:toy.x,y:toy.y,ox:0,oy:-above(),n:toy.n};toy=null;if(c.act=='run')act('sit')}else held={id:'drag',ox:toy.x-x,x0:x};return true}
  path=[[x,y]];return true}
 function move(x,y){if(path){path.push([x,y]);return}if(!held)return;
  if(held.id=='pull'){toy.x=clamp(x,Math.max(10,toy.x0-42),Math.min(W-10,toy.x0+42));toy.w=Math.abs(toy.x-toy.x0)/42;return}
  if(held.id=='drag'){toy.x=inX(x+held.ox,22);if(Math.abs(x-held.x0)>4)held.moved=1;if(c.act=='inbox')c.x=toy.x;return}
  held.x=clamp(x+held.ox,4,W-4);held.y=clamp(y+held.oy,8,floor()+4)}
-function up(){if(path){const p=path;path=null;gesture(p);return}const h=held,F=floor();held=null;if(!h)return;
+function up(){quiet=clock;if(path){const p=path;path=null;gesture(p);return}const h=held,F=floor();held=null;if(!h)return;
  if(h.id=='pull'){toy.pull=0;const d=toy.x0-toy.x;if(Math.abs(d)>6){toy.vx=Math.sign(d)*(70+toy.w*190);toy.run=1;Sound.swoosh()}return}
  if(h.id=='drag'){if(!h.moved&&c.act=='inbox'){c.duck=1;Sound.tap()}return}
  if(overTray(TOUCH.x,TOUCH.y))return; // let go over the tray: put back
@@ -68,10 +68,10 @@ function gesture(p){const[a,b]=p[0],[x,y]=p[p.length-1],F=floor(),dx=x-a,dy=y-b,
  for(let i=1;i<p.length;i++){const q=Math.atan2(p[i][1]-F+17,p[i][0]-c.x)-Math.atan2(p[i-1][1]-F+17,p[i-1][0]-c.x);turn+=Math.atan2(Math.sin(q),Math.cos(q))}
  if(Math.hypot(dx,dy)<6&&Math.abs(turn)<3){if(c.act=='five'&&(on||hit(x,y,c.x+c.d*13,F-22,13))){act('clap');Sound.tap();Sound.good();did('five','HIGH FIVE!');return}if(!on||c.act!='sit')return;if(Math.abs(a-c.x)<8&&b>F-28&&b<F-12){act('boop');Sound.squish();did('boop','BOOP!');return}love=1;if(Math.random()<.4)Sound.meow();purr();announce('Wybie purrs');return}
  if(c.act!='sit')return;const t=Math.abs(turn)>4.6?'spin':on&&dy<-12&&-dy>Math.abs(dx)?'five':Math.abs(dx)>20&&Math.abs(dx)>Math.abs(dy)*1.5&&Math.min(a,x)<c.x+8&&Math.max(a,x)>c.x-8&&b>F-42&&b<F+8?'roll':'';if(t)trick(t,dx||1)}
-function trick(t,d=1){const q=TRAY.TRICKS.find(q=>q.id==t);if(!knows(q)){note='HE DOES NOT KNOW THAT ONE YET';act('no');return}act(t,{d:Math.sign(d)||1,x:inX(c.x,36)});Sound.swoosh();if(t!='five'&&t!='boop')did(t,q.name+'!')}
+function trick(t,d=1){const q=TRAY.TRICKS.find(q=>q.id==t);if(!unlocked(q)){note='HE DOES NOT KNOW THAT ONE YET';act('no');return}act(t,{d:Math.sign(d)||1,x:inX(c.x,36)});Sound.swoosh();if(t!='five'&&t!='boop')did(t,q.name+'!')}
 const did=(id,msg)=>gain('fun',TRAY.TRICKS.find(q=>q.id==id),msg);
 // the space bar does whatever the open tray is for
-function key(){if(trip||!sheet.hidden||c.act!='sit'||foods.length)return;auto++;const all=TRAY[tab].filter(knows),q=all[auto%all.length],F=floor(),s=c.x<W/2?1:-1;note='';pick=q;announce(q.name);if(tab=='TRICKS'){if(q.id=='boop'){act('boop');Sound.squish();did('boop','BOOP!')}else trick(q.id);if(q.id=='five')act('clap'),did('five','HIGH FIVE!')}
+function key(){if(trip||!sheet.hidden||c.act!='sit'||foods.length)return;auto++;const all=TRAY[tab].filter(unlocked),q=all[auto%all.length],F=floor(),s=c.x<W/2?1:-1;note='';pick=q;announce(q.name);if(tab=='TRICKS'){if(q.id=='boop'){act('boop');Sound.squish();did('boop','BOOP!')}else trick(q.id);if(q.id=='five')act('clap'),did('five','HIGH FIVE!')}
  else if(tab=='TREATS')foods.push({id:q.id=='tube'?'crunch':q.id,x:inX(c.x+s*30),y:F-40,vy:0,left:1});
  else if(q.id=='box')toy={id:'box',x:inX(c.x+s*46,24),y:F-30,vx:0,vy:0};else if(q.id=='mouse')toy={id:'mouse',x:c.x+s*24,y:F,vx:s*150,vy:0,w:1,run:1};else toy={id:'yarn',x:c.x+s*20,y:F-20,vx:s*120,vy:0,n:0,a:0}}
 
@@ -161,25 +161,33 @@ function item(id,x,y,o={}){const I=ID,l=o.left??1;x=Math.round(x);y=Math.round(y
  if(id=='roll')art(ROLL,x-8,y-7,I.teal,.45,2)}
 // where a tray item sits so it looks centered in its square
 const LIFT={yarn:6,mouse:7,box:8,whip:5,tube:-6,wand:0};
-function tray(off){TRAY[tab].forEach((q,i)=>{const[x,y0]=slot(i),y=y0+off,ok=knows(q),out=held&&held.id==q.id||toy&&toy.id==q.id;obj=++uid;rect(x-15,y-15,31,31,ID.ui,(a,b)=>a==0||b==0||a==30||b==30?.05:q==pick?.98:b>27?.6:.8);obj=0;
+function tray(off){TRAY[tab].forEach((q,i)=>{const[x,y0]=slot(i),y=y0+off,ok=unlocked(q),out=held&&held.id==q.id||toy&&toy.id==q.id;obj=++uid;rect(x-15,y-15,31,31,ID.ui,(a,b)=>a==0||b==0||a==30||b==30?.05:q==pick?.98:b>27?.6:.8);obj=0;
  if(!ok){say('?',x-1,y-8,ID.ui,.42);art(ART.heart,x-9,y+3,ID.ui,.3);say(String(q.lv+1),x+3,y+4,ID.ui,.05)}else if(!out){if(q.id=='box'){thing(()=>{rect(x-9,y-5,19,13,ID.gold,(a,b)=>b?.48:.66);rect(x-1,y-5,3,13,ID.cream,.62);line(x-9,y-5,x-13,y-2,ID.gold,.55,2);line(x+9,y-5,x+12,y-2,ID.gold,.55,2)},0,x-15,x+15)}else item(q.id,x,y+(LIFT[q.id]||0))}})}
-function board(off){const w=G.tall?W-16:Math.min(150,Math.round(W*.42)),ls=wrap(tip(),w-10),r=rank(),p=save.pal,next=RANKS[r+1],h=31+ls.length*8,x=G.tall?8:5,y=6-Math.round(off);card(x,y,w,h);
+function board(off){const w=G.tall?W-16:Math.min(150,Math.round(W*.42)),ls=wrap(tip(),w-10),r=rank(),p=save.pal,next=RANKS[r+1],h=ls.length?31+ls.length*8:23,x=G.tall?8:5,y=6-Math.round(off);card(x,y,w,h);
  say('WYBIE',x+5,y+5,ID.ui,.05);for(let i=0;i<5;i++)art(ART.heart,x+w-47+i*9,y+4,ID.ui,i<=r?.42:.55);
  say(RANKS[r].name,x+5,y+14,ID.ui,.22);const X=x+w-47;rect(X,y+14,43,5,ID.ui,.05);rect(X+1,y+15,41,3,ID.ui,.55);rect(X+1,y+15,Math.round(41*(next?clamp((p.f-RANKS[r].at)/(next.at-RANKS[r].at)):1)),3,ID.ui,.42);
- rect(x+5,y+22,w-10,1,ID.ui,.52);ls.forEach((l,i)=>say(l,x+5,y+27+i*8,ID.ui,.12));
+ if(ls.length)rect(x+5,y+22,w-10,1,ID.ui,.52);ls.forEach((l,i)=>say(l,x+5,y+27+i*8,ID.ui,.12));
  if(tab!='TRICKS'||p.fun){const n=tab=='TREATS'?p.food:p.fun,s=tab=='TREATS'?'HUNGRY':'PLAYFUL',Y=y+h+6;rect(x,Y,wide(s)+38,11,ID.ui,(i,j)=>i==0||j==0||j==10||i==wide(s)+37?.05:.8);say(s,x+4,Y+3,ID.ui,.15);for(let i=0;i<FULL;i++)ell(x+wide(s)+12+i*9,Y+5,2.6,2.6,ID.ui,i<n?.42:.55)}}
 function loose(){for(const f of foods){shadow(f.x+1,floor()+3,8,2);item(f.id,f.x,f.y-(f.id=='whip'?0:2),f)}if(toy&&!(toy.id=='box'&&c.act=='inbox')){shadow(toy.x+1,floor()+3,toy.id=='box'?24:9,3);item(toy.id,toy.x,toy.y,{...toy,d:toy.pull?Math.sign(toy.x0-toy.x)||1:Math.sign(toy.vx)||toy.d||1});if(toy.vx)toy.d=Math.sign(toy.vx);if(toy.pull)for(let i=0;i<5;i++)if(i/5<toy.w)rect(toy.x-9+i*4,toy.y-22,3,4,ID.glow,.7)}}
 function draw(){drawFront=c.act=='hopin';if(!drawFront)loose();drawWybie();if(drawFront)loose();
  if(held&&held.x!=null){if(held.id=='wand'){const h=held;thing(()=>line(h.x-h.ox,h.y-h.oy,h.x,h.y,ID.wood,.8,3),0,0,W);line(h.x,h.y,h.fx,h.fy,ID.steel,.75);item('feather',h.fx,h.fy,{sway:clamp(-h.vx/200,-.8,.8)})}else item(held.id,held.x,held.y,held)}
- board(0);tray(0);if(pop&&clock-popAt<1.8){const w=wide(pop)+10,x=Math.round(clamp(c.x-w/2,4,W-w-4)),y=floor()-64-Math.min(4,(clock-popAt)*14);rect(x,y,w,13,ID.ui,(i,j)=>i==0||j==0||i==w-1||j==12?.05:.95);say(pop,x+5,y+4,ID.ui,.42)}}
+ board(0);tray(0);helper();if(pop&&clock-popAt<1.8){const w=wide(pop)+10,x=Math.round(clamp(c.x-w/2,4,W-w-4)),y=floor()-64-Math.min(4,(clock-popAt)*14);rect(x,y,w,13,ID.ui,(i,j)=>i==0||j==0||i==w-1||j==12?.05:.95);say(pop,x+5,y+4,ID.ui,.42)}}
 let drawFront=false;
+// the little hand: brings something out of the tray, or shows the motion of a trick. A trick just asked about is shown right away
+function helper(){if(TOUCH.on||held||foods.length||!sheet.hidden||clock-popAt<2)return;const F=floor(),five=c.act=='five',asked=tab=='TRICKS'&&pick;if(c.act!='sit'&&!five)return;
+ const known=knows('wyb:'+(pick?pick.id:tab)),idle=clock-quiet,t=handTime(asked?idle+(known?LATER:SOON)-.4:idle,known);if(t!=null)showHand(five?c.t>.8&&[c.x+c.d*13,F-20+Math.sin(t*12.56)*4]:motion(t,F),t)}
+function motion(t,F){const e=sm(t*1.5),i=Math.max(0,TRAY[tab].findIndex(q=>q==pick)),id=TRAY[tab][i].id,[a,b]=slot(i),out=(x,y)=>[mix(a,x,e),mix(b,y,e)];
+ if(tab=='TREATS')return save.pal.food<=0?null:id=='fish'||id=='tube'?out(c.x,mouth()[1]+above()):out(inX(c.x+30),F);
+ if(tab=='TOYS'){if(!toy)return out(inX(c.x+40),F+4);return toy.id=='mouse'&&!toy.vx?[toy.x+e*34,toy.y-2]:null}
+ if(!pick)return[a,b+Math.sin(t*12.56)*4];
+ return id=='boop'?[c.x,F-18+Math.sin(t*12.56)*4]:id=='five'?[c.x,mix(F-6,F-40,e)]:id=='spin'?[c.x+Math.cos(t*6.9)*28,F-17+Math.sin(t*6.9)*24]:[c.x+mix(-32,32,e),F-14]}
 // the jump between his spot in the room and the counter up close
 function fly(){const e=sm(trip.t/trip.dur),back=trip.to!='visit',q=back?1-e:e,A=back?G.sill:from,x=mix(A[0],back?c.x:homeX(),q),y=mix(A[1],floor(),q)-Math.sin(q*3.14)*24,d=(homeX()<A[0])!=back?-1:1;if(q<.06||q>.94)drawCat(x,y,{bed:'none',pose:'sit',eyes:'open'});else catRun(x,y,d,1.2);board((1-q)*90);tray((1-q)*70)}
 
 /* ---------- naps in the cafe, and the sign under the window ---------- */
 let napAt=0,nap='loaf',nextNap='',lap=-1,perch=0;
 const machineTop=()=>[G.mx+21,G.C-78];
-const phase=()=>{const q=clock-napAt,n=Math.floor(q/54);if(n!=lap||nextNap){lap=n;const a=NAPS.filter(knows);nap=nextNap||a[Math.random()*a.length|0].id;nextNap=''}return q%54};
+const phase=()=>{const q=clock-napAt,n=Math.floor(q/54);if(n!=lap||nextNap){lap=n;const a=NAPS.filter(unlocked);nap=nextNap||a[Math.random()*a.length|0].id;nextNap=''}return q%54};
 const awake=()=>phase()>38;
 const spotNow=()=>{const[a,b]=G.sill,[x,y]=machineTop(),e=sm(perch);return[mix(a,x,e),mix(b,y,e)-Math.sin(e*3.14)*18]};
 function roomTick(dt){if(wyb.m)return;const want=mode=='home'&&nap=='warm'&&!awake();perch=still?+want:clamp(perch+(want?dt:-dt)*1.3)}

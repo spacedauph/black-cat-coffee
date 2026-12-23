@@ -28,7 +28,7 @@ function stampCard(fresh){const n=save.stamps.length,first=Math.max(0,Math.ceil(
  row.setAttribute('role','img');row.setAttribute('aria-label',got.length+' of '+PER_CARD+' stamps');
  return box('stampcard',T('STAMP CARD '+(turn+1)),row,T(!left?(x?'A FULL CARD! THERE IS A GIFT FOR YOU.':'A FULL CARD! THE CAFE HAS NEVER BEEN BUSIER.'):x?left+' MORE FOR THE '+x.name:left+' MORE TO FILL THIS CARD',{c:'#85443a',max:sheetW()-70}))}
 function showSpecial(){look();const s=pickSpecial(),d=drinkOf(s),o=makeOrder(d),w=Math.min(sheetW()-50,420);
- openSheet("TODAY'S SPECIAL",null,'',[box('stack',shown(photo(perfect(o))),T(d.name,{big:1.5,max:w}),T(WHY[s.sky][d.hot?0:1],{c:'#85443a',max:w}),box('row',btn(s.done?'MAKE IT AGAIN':'MAKE IT',()=>begin(o),{cls:'go'})),stampCard(),T(s.done?'STAMPED FOR TODAY. A NEW SPECIAL COMES TOMORROW.':'STAMPS NEVER RUN OUT, SO ANY DAY IS A GOOD DAY.',{c:'#85443a',max:w}))],true)}
+ openSheet("TODAY'S SPECIAL",null,'',[box('stack',shown(photo(perfect(o))),T(d.name,{big:1.5,max:w}),T(WHY[s.sky][d.hot?0:1],{c:'#85443a',max:w}),box('row',btn(s.done?'MAKE IT AGAIN':'MAKE IT',()=>begin(o),{cls:'go'})),stampCard(),...(s.done||!save.stamps.length?[T(s.done?'STAMPED FOR TODAY. A NEW SPECIAL COMES TOMORROW.':'STAMPS NEVER RUN OUT, SO ANY DAY IS A GOOD DAY.',{c:'#85443a',max:w})]:[]))],true)}
 // after the special is finished: the stamp lands, then any gifts follow however the card is put away
 function showStamped(gifts){openSheet('STAMPED!',null,'',[box('stack',stampCard(true),box('row',btn(gifts.length?'OPEN THE GIFT':'LOVELY',()=>closeSheet(),{cls:'go'})))],true);afterSheet=gifts.length?()=>showGift(gifts):null;setTimeout(()=>Sound.thunk(),still?0:560);announce('Stamp '+save.stamps.length+' earned')}
 
