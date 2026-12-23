@@ -1,7 +1,7 @@
 /* DRINK: draws a drink from what has been put in it.
-   d = {hot, p:pumps, syr, shot:0-1, milk:0-1, fill, ice:[seconds since each cube fell], whip:0-1, dust, top, skin, good} */
+   d = {hot, art:poured picture as text ('' = plain so far), p:pumps, syr, shot:0-1, milk:0-1, fill, ice:[seconds since each cube fell], whip:0-1, dust, top, skin, good} */
 const LINE=.88;
-const newDrink=(q={})=>({hot:0,p:0,syr:'MOCHA',shot:0,milk:0,fill:'CREAM',ice:[],whip:0,dust:0,top:'COCOA',skin:CUPS[0],good:1,paw:0,...q});
+const newDrink=(q={})=>({hot:0,p:0,syr:'MOCHA',shot:0,milk:0,fill:'CREAM',ice:[],whip:0,dust:0,top:'COCOA',skin:CUPS[0],good:1,paw:0,art:null,...q});
 const coffeeLevel=d=>.04+d.p*.022+d.shot*.25,level=d=>mix(coffeeLevel(d),.985,d.milk);
 const PILE=[[-.42,.3],[.36,-.35],[-.02,.75],[.52,.2],[-.5,-.3],[.14,.4],[-.34,.15],[.46,-.5],[0,.6]];
 function vessel(cx,base,h,d,o={}){return d.hot?mugUp(cx,base,h*.62,d,o):glassUp(cx,base,h,d,o)}
@@ -47,23 +47,33 @@ function glassUp(cx,base,h,d,{line:mark,straw=0,sink=0}={}){
 function sticker(cx,sy,h,k){sy=Math.round(sy);const sr=Math.max(h<60?5:8,Math.round(h*.078)),z=h>125?2:1,a=ART[k.art],w=a[0].length*z;
  ell(cx,sy,sr,sr,k.body=='cream'||k.body=='pink'?ID.cream:ID[k.body],(a,b)=>a*a+b*b>.78?.42:.88);if(h<50){rect(cx-1,sy-1,3,3,ID[k.ink||'pink'],k.ink=='cat'?.1:.6);return}
  art(a,cx-(w>>1),sy-(a.length*z>>1),ID[k.ink||'pink'],k.ink=='cat'||k.ink=='choc'?.1:(i,j)=>j<2&&i<3?.72:.56,z);if(k.art=='flower')rect(cx-z,sy-z,z*2,z*2,ID.gold,.75)}
-function mugUp(cx,base,h,d,{handle=true}={}){
- cx=Math.round(cx);base=Math.round(base);h=Math.round(h);
- const I=ID,R=h*.56,ry=R*.24,top=base-h,m=I[d.skin.body],lv=level(d),y0=top+(1-clamp(lv/.9))*h*.42;
+// tilt = 0 is the mug seen from the side, 1 is seen from above. Works out the rim and the round top of the coffee
+function mugShape(cx,base,h,lv,tilt=0){cx=Math.round(cx);base=Math.round(base);h=Math.round(h);const R=h*.56,ry=R*mix(.24,.9,tilt),tall=h*mix(1,.46,tilt),top=base-tall,ri=ry*mix(.8,.9,tilt);return{cx,base,h,R,ry,tall,top,ri,y0:top+(1-clamp(lv/.9))*tall*.42,rx:R*.88,rs:ri*.95}}
+function mugUp(cx,base,h,d,{handle=true,tilt=0,field=null,ripple=null,gloss=-1}={}){
+ const I=ID,m=I[d.skin.body],lv=level(d),q0=mugShape(cx,base,h,lv,tilt),{R,ry,tall,top,ri,y0,rx,rs}=q0;({cx,base,h}=q0);
  thing(()=>{ // handle, body, opening
-  const hr=h*.31,hx=cx+R*.84,hy=top+h*.45,th=Math.max(3,h*.11);if(handle)for(let y=-hr;y<=hr;y++)for(let x=0;x<=hr;x++){const q=Math.hypot(x,y);if(q<=hr&&q>=hr-th)put(hx+x,hy+y,m,.74-(hr-q)/th*.25-(y>0?.1:0))}
-  const f=face(cx);for(let y=0;y<=h-ry*.5;y++){const t=y/h,r=R*(t<.5?1:.6+.4*Math.sqrt(1-((t-.5)/.5)**2*.96));for(let x=-Math.round(r);x<=r;x++){const n=x/(r+.5);put(cx+x,top+y+Math.round(ry*.8*Math.sqrt(1-n*n)*(1-t*.35)),m,.88-(n-f)**2*.46-t*.08)}}
+  const hr=h*.31,sq=mix(1,.62,tilt),hx=cx+R*.84,hy=top+tall*.45,th=Math.max(3,h*.11);if(handle)for(let y=-hr;y<=hr;y++)for(let x=0;x<=hr;x++){const q=Math.hypot(x,y);if(q<=hr&&q>=hr-th)put(hx+x,hy+y*sq,m,.74-(hr-q)/th*.25-(y>0?.1:0))}
+  const f=face(cx);for(let y=0;y<=tall-ry*.5*(1-tilt);y++){const t=y/tall,r=R*(t<.5?1:.6+.4*Math.sqrt(1-((t-.5)/.5)**2*.96));for(let x=-Math.round(r);x<=r;x++){const n=x/(r+.5);put(cx+x,top+y+Math.round(ry*mix(.8,1,tilt)*Math.sqrt(1-n*n)*(1-t*.35)),m,.88-(n-f)**2*.46-t*mix(.08,.3,tilt))}}
   ell(cx,top,R,ry,m,.95)},base,cx-R-4,cx+R+h*.4);
- ell(cx,top,R*.9,ry*.8,m,(a,b)=>.34-b*.12);
- const heart=(x,y)=>{y=-y*1.15+.12;x*=1.25;const q=x*x+y*y-.42;return q*q*q-x*x*y*y*y*1.1<0};
- for(let y=-ry;y<=ry;y++)for(let x=-R;x<=R;x++){const a=x/(R*.9),b=y/(ry*.8);if(a*a+b*b>1)continue;const yy=(top+y-y0)/(ry*.76);if(lv<.05||(x/(R*.88))**2+yy*yy>1||yy<-1)continue;
-  let v=.16+.1*noise(x/4,y);if(d.shot>.05)v=.5+.1*noise(x/3,y);if(d.milk>.05){const e=a*a+b*b;v=.62+.12*noise(x/5,y)-(e>.8?.14:0);if(d.milk>.6&&d.good&&heart(a*1.05,yy*1.05))v=.99;else if(d.milk>.6&&!d.good)v=.72+noise(x/3,y/1.5)*.25;if(d.paw&&pawAt(a*2.1,yy*1.9))v=.36}
-  put(cx+x,top+y,d.shot<.02&&d.p?I[(SYRUPS[d.syr]||SYRUPS.MOCHA).m]:I.liquid,d.shot<.02?.4:v)}
+ ell(cx,top,R*.9,ri,m,(a,b)=>.34-b*.12);
+ const heart=(x,y)=>{y=-y*1.15+.12;x*=1.25;const q=x*x+y*y-.42;return q*q*q-x*x*y*y*y*1.1<0},pic=field||(d.art?readArt(d.art):null);
+ for(let y=-ry;y<=ry;y++)for(let x=-R;x<=R;x++){const a=x/(R*.9),b=y/ri;if(a*a+b*b>1)continue;const yy=(top+y-y0)/rs;if(lv<.05||(x/rx)**2+yy*yy>1||yy<-1)continue;
+  let v=.16+.1*noise(x/4,y),mat=I.liquid;if(d.shot>.05)v=.5+.1*noise(x/3,y);
+  if(d.art!=null&&d.milk>.05){ // coffee with room for art, or with art on it
+   const u=x/rx,e=Math.hypot(u,yy),w=pic?dotAt(pic,u,yy):0;v=.42+.1*noise(u*9+3,yy*9)-(e>.93?.12:0);if(w<0){mat=I[d.top=='CINNAMON'?'amber':'choc'];v=.34}else{v=mix(v,(d.good?.97:.86+noise(u*14,yy*14)*.14)-(e>.9?.06:0),w)}
+   if(ripple){const r=Math.hypot(u-ripple[0],yy-ripple[1]);if(r<.4&&w>=0)v+=Math.sin(r*34-clock*13)*.07*(1-r/.4)*ripple[2]}
+   if(gloss>=0){const g=(u+yy*.6)-mix(-1.7,1.7,gloss);if(Math.abs(g)<.16&&w>=0)v+=.2*(1-Math.abs(g)/.16)}}
+  else if(d.milk>.05){const e=a*a+b*b;v=.62+.12*noise(x/5,y)-(e>.8?.14:0);if(d.milk>.6&&d.good&&heart(a*1.05,yy*1.05))v=.99;else if(d.milk>.6&&!d.good)v=.72+noise(x/3,y/1.5)*.25;if(d.paw&&pawAt(a*2.1,yy*1.9))v=.36}
+  put(cx+x,top+y,d.shot<.02&&d.p?I[(SYRUPS[d.syr]||SYRUPS.MOCHA).m]:mat,d.shot<.02?.4:v)}
  if(d.whip>.02){const w=Math.min(1.15,d.whip),n=Math.ceil(w*14);thing(()=>{for(let i=0;i<n;i++){const t=i/14,r=R*.8*(1-t*.82),a=i*2.1;ball(cx+Math.cos(a)*r*.32,top-t*R*1.05,r*.74,Math.max(2,R*.17),I.cream,.78-(i%2)*.06)}},0,cx-R-6,cx+R+6)}
- if(d.dust){const c=d.top=='CINNAMON'?I.amber:I.choc,hgt=d.whip>.02?R*1.05*Math.min(1.15,d.whip):0;for(let i=0;i<d.dust*16;i++){const t=hgt?hash(i,4)*.9:0,a=hash(i,5)*6.28,r=Math.sqrt(hash(i,6))*R*(hgt?.62*(1-t*.8):.72);put(cx+Math.cos(a)*r,top-t*hgt+Math.sin(a)*r*.24-(hgt?2:0),c,.45)}}
- obj=++uid;sticker(cx,top+h*.58,h*1.5,d.skin);
+ if(d.dust&&d.art!=null){if(!pic)for(const[u,v]of dustSpots(d.dust))if((u*rx/R/.9)**2+((y0+v*rs-top)/ri)**2<.96)put(cx+u*rx,y0+v*rs,d.top=='CINNAMON'?I.amber:I.choc,.34)}
+ else if(d.dust){const c=d.top=='CINNAMON'?I.amber:I.choc,hgt=d.whip>.02?R*1.05*Math.min(1.15,d.whip):0;for(let i=0;i<d.dust*16;i++){const t=hgt?hash(i,4)*.9:0,a=hash(i,5)*6.28,r=Math.sqrt(hash(i,6))*R*(hgt?.62*(1-t*.8):.72);put(cx+Math.cos(a)*r,top-t*hgt+Math.sin(a)*r*.24-(hgt?2:0),c,.45)}}
+ if(d.paw&&d.art!=null){const[X,Y,z]=milkPaw(q0);for(let y=-z;y<=z;y++)for(let x=-z;x<=z;x++)if(pawAt(x/z,y/z/.8))put(X+x,Y+y,I.cream,.92)}
+ obj=++uid;sticker(cx,mix(top+h*.58,top+ry+tall*.36,tilt),h*mix(1.5,1.15,tilt),d.skin);
  if(d.milk>.4&&!still)for(let i=0;i<30;i++){const a=(i/30+clock*.14)%1,x=cx+Math.sin(a*6+clock+(i&1)*2.4)*R*(.16+a*.2)+(i%3-1),y=top-(d.whip?R*1.1:2)-a*h*.8;if(hash(i,2)>a*.85)lighten(x,y,.24*(1-a),I.wall)}
  obj=0;return{top,sy:Math.min(y0,top+ry*.4),R}}
+const dustSpots=n=>Array.from({length:n*16},(_,i)=>{const a=hash(i,5)*6.28,r=Math.sqrt(hash(i,6))*.84;return[Math.cos(a)*r,Math.sin(a)*r]});
+const milkPaw=q=>[q.cx+q.R*1.04,q.base+q.R*mix(.12,.42,q.ry/q.R>.5?1:0),Math.max(3,q.R*.15)]; // beside the cup, never on the art
 // one jug for resting, tipping and steaming: the shape is worked out per dot, so it never blurs when it turns
 function jug(sx,sy,ang,z=1){const co=Math.cos(ang),si=Math.sin(ang),I=ID;thing(()=>{for(let dy=-34*z;dy<=34*z;dy++)for(let dx=-12*z;dx<=42*z;dx++){const a=(dx*co-dy*si)/z,b=(dx*si+dy*co)/z;let s=null;const w=mix(9,11,clamp(b/26)),n=(a-14)/w;
    if(b>=0&&b<=26&&Math.abs(n)<=1)s=.86-(n+.4)**2*.36-(b>24?.2:0)+(b<2?.2:0);else if(b>=0&&b<6&&a>=b*.8&&a<6)s=.9-b*.05;else{const e=((a-25)/7)**2+((b-12)/8)**2;if(e<1.15&&e>.38&&a>24)s=.6}
