@@ -16,7 +16,7 @@ let auto=false;
 
 /* ---------- where things stand ---------- */
 const spotBench=()=>{const t=G.tall,z=t?1:.8,cx=Math.round(W*(t?.56:.62)),y=t?Math.round(Math.min(H*.7,H-96)):Math.round(H*.7);return{z,cx,y,lock:[cx,y-14*z],b:Math.round(y-46*z),rest:[cx-46*z,y+12*z],crank:[cx,Math.round(y-46*z)-58*z],tamp:[cx-62*z,y+16*z]}};
-const spotSyrup=()=>{const t=G.tall,z=t?1.3:1.1,m=t?W*.58:W*.68,gap=t?Math.min(58,W*.3):46,b=t?Math.round(Math.min(H*.76,H-72)):H-40;return{z,b,xs:[-1,0,1].map(i=>Math.round(m+i*gap)),nz:-12*z,h:(60*z-13)*(D.hot?1.15:1)}};
+const spotSyrup=()=>{const t=G.tall,z=1.45,gap=Math.min(52,W*.25),m=t?W-gap-18:W*.72,b=t?Math.round(Math.min(H*.76,H-72)):H-40;return{z,b,xs:[-1,0,1].map(i=>Math.round(m+i*gap)),nz:-12*z,h:60*z-13}};
 // how far down the QUIT button reaches. On short screens the glass shrinks a little to keep the machine's lever below it
 const underQuit=()=>Math.ceil((Math.min(innerWidth,innerHeight)>600?78:64)/unit);
 const spotShot=()=>{const t=G.tall,z=t?1:.78,cx=Math.round(W*(t?.55:.62)),b=t?Math.round(Math.min(H*.79,H-76)):H-38,tall=Math.min(H*.28,116,Math.max(66,b-126)),h=t?(D.hot?tall:Math.min(tall,Math.max(54,b-104-underQuit()))):Math.min(H*.38,b-110*z-2),top=b-(D.hot?h*.62:h);return{z,cx,b,h,hb:Math.round(top-12*z),rest:t?[Math.max(26,cx-72),b-16]:[cx+66,b-14]}};
@@ -49,9 +49,11 @@ const STEPS={
   back(){},front(g,x,y){const p=spotBench();if(!g.on&&g.y>p.y+8*p.z)shadow(g.x+x+4,g.y+3+y,Math.round(27*p.z),4);tamper(g.x+x,g.y+y,p.z);if(g.on&&val()>1){const v=val();for(const s of[-1,1])for(let i=0;i<3;i++)if(v>i*14+6)line(p.cx+s*(37+i*6)*p.z+x,p.y-8*p.z,p.cx+s*(37+i*6)*p.z+x,p.y+2*p.z,ID.glow,.75)}},
   filter:()=>{const p=spotBench();return[p.cx,p.y,cur?.v.grind||0,cur?.v.tamp||0]}},
  syrup:{view:'near',count:1,row:o=>o.p+(o.p>1?' PUMPS ':' PUMP ')+drinkOf(o).syrup,how:o=>'SLIDE THE CUP UNDER '+drinkOf(o).syrup+', THEN PUSH THE PUMP DOWN '+(o.p>1?o.p+' TIMES':'ONCE'),want:o=>o.p,now:'THAT IS ALL THE SYRUP',over:'TOO MANY PUMPS.',low:'IT NEEDED MORE SYRUP.',high:'THAT WAS EXTRA SWEET.',
-  start(){const p=spotSyrup(),r=cur.kinds.indexOf(drinkOf(cur.o).syrup),i=r==0?1:0;return{x:p.xs[i]+p.nz+(r==0?0:0),press:[0,0,0],armed:1,sq:-9,si:0,spl:[]}},
+  // the cup starts beside the bottles, so it never hides a label
+  side(){const p=spotSyrup(),w=p.h*(D.hot?.35:.28);return Math.round(Math.max(w+2,p.xs[0]-11*p.z-w+4))},
+  start(){return{x:this.side(),press:[0,0,0],armed:1,sq:-9,si:0,spl:[]}},
   down(g,x,y){const p=spotSyrup();for(let i=0;i<3;i++)if(Math.abs(x-p.xs[i]+4*p.z)<17*p.z&&y>p.b-74*p.z&&y<p.b-42*p.z){g.y0=y;return'pump'+i}if(Math.abs(x-g.x)<26&&y>p.b-p.h-8&&y<p.b+16)return'cup'},
-  move(g,x,y,w){const p=spotSyrup();if(w=='cup'){g.x=clamp(g.x+x-TOUCH.px,p.xs[0]+p.nz-6,p.xs[2]+p.nz+6);return}const i=+w[4],v=clamp((y-g.y0)/11);g.press[i]=v;if(v>.88&&g.armed){g.armed=0;this.squirt(g,i)}if(v<.4)g.armed=1},
+  move(g,x,y,w){const p=spotSyrup();if(w=='cup'){g.x=clamp(g.x+x-TOUCH.px,Math.min(this.side(),p.xs[0]+p.nz-6),p.xs[2]+p.nz+6);return}const i=+w[4],v=clamp((y-g.y0)/11);g.press[i]=v;if(v>.88&&g.armed){g.armed=0;this.squirt(g,i)}if(v<.4)g.armed=1},
   squirt(g,i){const p=spotSyrup(),n=p.xs[i]+p.nz;g.sq=clock;g.si=i;if(Math.abs(g.x-n)<(D.hot?17:13)){if(val()>=6)return;Sound.pump();cur.n[i]++;D.p=val()+1;D.syr=cur.kinds[cur.n.indexOf(Math.max(...cur.n))];set(D.p);count()}else{Sound.plop();g.spl.push([n,i]);react('wow');say_('OOPS! WHERE IS THE CUP?')}},
   up(g){g.armed=1;const p=spotSyrup(),n=p.xs.map(x=>x+p.nz),i=n.map(a=>Math.abs(a-g.x)).indexOf(Math.min(...n.map(a=>Math.abs(a-g.x))));if(Math.abs(n[i]-g.x)<16&&TOUCH.was=='cup'){g.to=n[i];Sound.tap()}},
   tick(g,dt){for(let i=0;i<3;i++)if(TOUCH.grab!='pump'+i)g.press[i]=Math.max(0,g.press[i]-dt*7);if(g.to!=null&&TOUCH.grab!='cup'){g.x=go(g.x,g.to,Math.min(1,dt*14));if(Math.abs(g.x-g.to)<.5){g.x=g.to;g.to=null}}},
