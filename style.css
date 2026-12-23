@@ -70,3 +70,5 @@ nav button{animation:pop .2s steps(4) backwards}
 .beside .row{flex-direction:column}
 @media(max-width:360px){nav button{padding:6px 8px}}
 @media(max-width:440px){nav:has(>:nth-child(5)){gap:4px;padding:0 4px}nav:has(>:nth-child(5)) button{padding:6px 5px}}
+.quit{position:fixed;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px))}
+nav .quit{animation:none}
