@@ -1,7 +1,7 @@
 /* GAME: orders, the steps, scoring, unlocks, saving, menus and the main loop */
 /* ---------- saving: this device always, and the player's account when the page offers it ---------- */
-const FRESH={v:1,t:0,stars:0,got:[],found:[],made:[],best:{},cup:'heart',decor:{wall:'print',lamp:'rose',lights:'none',bed:'sage',counter:'none'},out:{season:'AUTO',time:'AUTO',sky:'AUTO'},snd:true,mus:true};
-const tidy=s=>{s=s&&typeof s=='object'?s:{};const o={...FRESH,...s,decor:{...FRESH.decor,...s.decor},out:{...FRESH.out,...s.out},best:{...s.best}};o.stars=Math.max(0,+o.stars||0);o.got=Array.isArray(o.got)?o.got.map(String):[];o.found=Array.isArray(o.found)?o.found.filter(k=>SECRETS[k]):[];o.made=(Array.isArray(o.made)?o.made:[]).filter(m=>m&&DRINKS.some(d=>d.id==m.d)).slice(-60);return o};
+const FRESH={v:1,t:0,stars:0,got:[],found:[],made:[],best:{},art:{},cup:'heart',decor:{wall:'print',lamp:'rose',lights:'none',bed:'sage',counter:'none'},out:{season:'AUTO',time:'AUTO',sky:'AUTO'},snd:true,mus:true};
+const tidy=s=>{s=s&&typeof s=='object'?s:{};const o={...FRESH,...s,decor:{...FRESH.decor,...s.decor},out:{...FRESH.out,...s.out},best:{...s.best},art:{...s.art}};o.stars=Math.max(0,+o.stars||0);o.got=Array.isArray(o.got)?o.got.map(String):[];o.found=Array.isArray(o.found)?o.found.filter(k=>SECRETS[k]):[];o.made=(Array.isArray(o.made)?o.made:[]).filter(m=>m&&DRINKS.some(d=>d.id==m.d)).slice(-60);return o};
 let save=tidy(),cloud=null,cloudBusy=false,cloudDirty=false;
 try{save=tidy(JSON.parse(localStorage.getItem('coffee-save')))}catch{}
 async function pushCloud(){cloudDirty=true;if(!cloud||cloudBusy)return;cloudBusy=true;while(cloudDirty){cloudDirty=false;try{await cloud.set(JSON.parse(JSON.stringify(save)))}catch{break}}cloudBusy=false}
@@ -36,30 +36,32 @@ const box=(cls,...kids)=>{const d=document.createElement('div');d.className=cls;
 const announce=s=>$('live').textContent=s.toLowerCase();
 
 /* ---------- buttons along the bottom: only for choices, never for making the drink ---------- */
-function buttons(){nav.className=mode=='step'?'making':'';
+function buttons(){nav.className=mode=='step'||mode=='done'&&D.art?'making':'';
  if(mode=='home')return nav.replaceChildren(btn('NEW ORDER',()=>showOrder(randomOrder()),{cls:'go'}),btn('DRINKS',()=>showBook('DRINKS')),btn('MY CAFE',()=>showCafe('CUPS')));
  if(mode=='done')return nav.replaceChildren(btn('DONE',leaveDone,{cls:'go'}));
  const started=touched(),list=[];if(started)list.push(btn('NEXT',nextStep,{cls:'go'}));if(started&&cur.redo)list.push(btn('REDO',redo));if(!started)list.push(btn('QUIT',quit));nav.replaceChildren(...list)}
 
 /* ---------- playing an order ---------- */
 const range=(a)=>a[Math.random()*a.length|0];
-const makeOrder=d=>({id:d.id,p:d.pumps?(save.best[d.id]?range(d.pumps):d.pumps[0]):0,ice:d.ice?(save.best[d.id]?range([d.ice[0],d.ice[0]+1,d.ice[1]]):d.ice[0]):0});
+const makeOrder=d=>({id:d.id,p:d.pumps?(save.best[d.id]?range(d.pumps):d.pumps[0]):0,ice:d.ice?(save.best[d.id]?range([d.ice[0],d.ice[0]+1,d.ice[1]]):d.ice[0]):0,a:d.art?nextArt():''});
+// a picture joins the orders once the one before it went well. A new one is always asked for first
+function nextArt(){const ok=ARTS.filter((a,i)=>!i||save.art[ARTS[i-1].id]>=80),fresh=ok.find(a=>!save.art[a.id]);return(fresh||range(ok)).id}
 let lastOrder='';
 function randomOrder(){if(!save.made.length)return makeOrder(DRINKS[0]);const a=DRINKS.filter(d=>owned({kind:'drink',x:d}));let pool=[];for(const d of a){if(a.length>1&&d.id==lastOrder)continue;if(d.season&&d.season!=env.season)continue;pool.push(d);if(!save.best[d.id]||d.season)pool.push(d,d)}const d=range(pool.length?pool:a);lastOrder=d.id;return makeOrder(d)}
-const perfect=o=>{const d=drinkOf(o);return newDrink({hot:d.hot,p:o.p,syr:d.syrup||'MOCHA',shot:1,milk:.84,fill:d.fill,ice:Array(o.ice).fill(9),whip:d.whip?.9:0,dust:d.top?3:0,top:d.top,skin:skin()})};
-const photo=(d,w=50,h=66)=>d.hot?snap(w,h,()=>vessel((w>>1)-4,h-5,h*.8,d)):snap(w,h,()=>vessel(w>>1,h-5,h*.7,d));
+const perfect=o=>{const d=drinkOf(o);return newDrink({hot:d.hot,p:o.p,syr:d.syrup||'MOCHA',shot:1,milk:.84,fill:d.fill,ice:Array(o.ice).fill(9),whip:d.whip?.9:0,dust:d.top?3:0,top:d.top,art:d.art?sampleArt(o.a||d.art):null,skin:skin()})};
+const photo=(d,w=50,h=66)=>d.hot&&d.art?snap(w,h,()=>vessel((w>>1)-Math.round(w*.08),h*.72,w*1.12,d,{tilt:1})):d.hot?snap(w,h,()=>vessel((w>>1)-4,h-5,h*.8,d)):snap(w,h,()=>vessel(w>>1,h-5,h*.7,d));
 const shown=(c,z=1)=>{const dpr=devicePixelRatio||1,u=Math.max(1,Math.round((Math.min(innerWidth,innerHeight)>600?2.2:1.6)*z*dpr))/dpr;c.style.width=c.width*u+'px';c.style.height=c.height*u+'px';return c};
 function begin(o){const d=drinkOf(o),opts=Object.keys(SYRUPS).filter(s=>s!=d.syrup),kinds=[d.syrup];while(kinds.length<3)kinds.push(opts.splice(Math.random()*opts.length|0,1)[0]);kinds.sort(()=>Math.random()-.5);
- closeSheet();cur={o,steps:stepsFor(d),i:0,v:{},redo:1,locked:false,kinds,n:[0,0,0],g:{},touch:0,undo:null};const old=D;D=newDrink({hot:d.hot,fill:d.fill,top:d.top,skin:skin()});mode='step';enter('home',old)}
+ closeSheet();cur={o,steps:stepsFor(d),i:0,v:{},redo:1,locked:false,kinds,n:[0,0,0],g:{},touch:0,undo:null};const old=D;D=newDrink({hot:d.hot,fill:d.fill,top:d.top,art:d.art?'':null,skin:skin()});mode='step';enter('home',old)}
 function enter(from,old,quick){trip_g=STEPS[from]?cur.g:null;cur.shown=false;cur.undo=JSON.stringify({D,n:cur.n});cur.locked=false;cur.ready=0;cur.g=st().start();cur.touch=clock;pop=null;let_go();if(!quick)travel(from,key(),old);buttons();announce(st().how(cur.o,cur.g)+' or hold the space bar')}
 function nextStep(){if(trip)return;Sound.hush();const was=key();if(cur.i+1>=cur.steps.length)return finish(was);cur.i++;enter(was)}
-function redo(){const u=JSON.parse(cur.undo);D=u.D;cur.n=u.n;delete cur.v[key()];if(key()=='steam')cur.foam=0;cur.redo=0;enter(null,null,true)}
+function redo(){const u=JSON.parse(cur.undo);D=u.D;cur.n=u.n;delete cur.v[key()];if(key()=='steam')cur.foam=0;if(key()=='art')cur.art=null;cur.redo=0;enter(null,null,true)}
 function quit(){if(trip)return;const was=key();trip_g=cur.g;cur=null;goHome(was)}
 function finish(was){const p=cur.steps.map(scoreStep),avg=p.reduce((a,b)=>a+b,0)/p.length;cur.p=p;cur.stars=Math.min(starsFor(avg),Math.min(...p)<40?4:5);const o=cur.o;cur.tip=cur.steps.map((n,i)=>[p[i],tipFor(n)]).sort((a,b)=>a[0]-b[0])[0][1]||'EVERY STEP WAS SPOT ON.';
- cur.first=!save.best[o.id];save.stars+=cur.stars;save.best[o.id]=Math.max(save.best[o.id]||0,cur.stars);cur.sec=pickSecret();cur.secHit=0;creamNose=false;save.made.push({d:o.id,k:cur.sec&&cur.sec!='nose'?1:0,s:cur.stars,c:save.cup,p:D.p,y:D.syr,m:+D.milk.toFixed(2),i:D.ice.length,w:+D.whip.toFixed(2),u:D.dust,g:D.good?1:0,t:Date.now()});save.made=save.made.slice(-60);cur.gifts=claim();keep();
+ cur.first=!save.best[o.id];if(o.a)save.art[o.a]=Math.max(save.art[o.a]||0,p[cur.steps.indexOf('art')]);save.stars+=cur.stars;save.best[o.id]=Math.max(save.best[o.id]||0,cur.stars);cur.sec=pickSecret();cur.secHit=0;creamNose=false;save.made.push({d:o.id,k:cur.sec&&cur.sec!='nose'?1:0,s:cur.stars,c:save.cup,p:D.p,y:D.syr,m:+D.milk.toFixed(2),i:D.ice.length,w:+D.whip.toFixed(2),u:D.dust,g:D.good?1:0,...(D.art?{a:packArt(shrink(readArt(D.art),48))}:{}),t:Date.now()});save.made=save.made.slice(-60);cur.gifts=claim();keep();
  mode='done';doneAt=clock+.55;starsShown=0;let_go();trip_g=cur.g;travel(was,'done');buttons();announce(cur.stars+' stars. '+recapRows().map(r=>r[0]+' '+r[1]+(r[2]?' perfect':'')).join(', ')+'. '+cur.tip)}
 function leaveDone(){if(cur.sec&&cur.sec!='nose')found(cur.sec);creamNose=false;const g=cur.gifts||[];cur=null;goHome('done');if(g.length)setTimeout(()=>mode=='home'&&showGift(g),900)}
-const fromMade=m=>newDrink({hot:drinkOf({id:m.d}).hot,fill:drinkOf({id:m.d}).fill,top:drinkOf({id:m.d}).top,p:clamp(+m.p||0,0,6),syr:SYRUPS[m.y]?m.y:'MOCHA',shot:1,milk:clamp(+m.m||0),ice:Array(clamp(m.i|0,0,9)).fill(9),whip:clamp(+m.w||0,0,1.3),dust:clamp(m.u|0,0,6),good:m.g,paw:m.k?1:0,skin:CUPS.find(c=>c.id==m.c)||CUPS[0]});
+const fromMade=m=>newDrink({hot:drinkOf({id:m.d}).hot,fill:drinkOf({id:m.d}).fill,top:drinkOf({id:m.d}).top,p:clamp(+m.p||0,0,6),syr:SYRUPS[m.y]?m.y:'MOCHA',shot:1,milk:clamp(+m.m||0),ice:Array(clamp(m.i|0,0,9)).fill(9),whip:clamp(+m.w||0,0,1.3),dust:clamp(m.u|0,0,6),good:m.g,paw:m.k?1:0,art:typeof m.a=='string'&&m.a?m.a:null,skin:CUPS.find(c=>c.id==m.c)||CUPS[0]});
 function goHome(from){const old=D;mode='home';let_go();Sound.hush();const m=save.made[save.made.length-1];D=m?fromMade(m):newDrink({skin:skin()});applyLook();if(from)travel(from,'home',from=='done'?null:old);buttons()}
 
 /* ---------- menus ---------- */

@@ -34,8 +34,8 @@ function wybIce(f){if(wyb.m||still||f.x<10||f.x>W-10)return false;const d=f.x<G.
 function wybTick(dt){wyb.cheer=Math.max(0,wyb.cheer-dt*.5);if(wyb.m){const seq=ZOOM.some(h=>h[0]==wyb.m)?ZOOM:HOPS,i=seq.findIndex(h=>h[0]==wyb.m);wyb.t+=dt/seq[i][1];if(wyb.m=='bat'&&wyb.t>.5&&!wyb.ice.hit){wyb.ice.hit=clock;Sound.tap();Sound.clink()}if(wyb.t>=1){wyb.t=0;wyb.m=seq[i+1]?.[0]||'';if(wyb.m=='proud'||wyb.m=='')Sound.tap();if(!wyb.m)wyb.ice=null}}
  const want=mode!='home'&&viewOf(mode=='done'?'done':key())=='near'&&!trip&&(clock<wyb.till||love>.05||wybCares());wyb.up=still?+want:clamp(wyb.up+(want?dt*3.5:-dt*4))}
 // what is worth getting up for, step by step
-function wybCares(){if(mode=='done')return clock-doneAt>1;const n=key(),g=cur.g,v=val();return n=='grind'?g.lock&&v>7&&g.busy>0:n=='shot'?g.run&&v>3:n=='steam'?g.d>0:n=='whip'?D.whip>.15:n=='top'?v>0:false}
-function wybEyes(hx,hy){let t=null;if(wyb.ice)t=wyb.m=='hop'||wyb.m=='back'?null:[wyb.ice.x,wyb.ice.y+(wyb.ice.hit?20:0)];else if(mode=='step'){const g=cur.g,n=key();t=g.fly&&g.fly[0]?[g.fly[0].x,g.fly[0].y]:g.held||(n=='fill'&&(TOUCH.grab||auto)?[g.x,g.y]:n=='shot'?[spotShot().cx,spotShot().hb+10]:n=='steam'?[spotSteam().cx,spotSteam().top-g.l]:n=='grind'?[spotBench().cx,spotBench().y-20]:n=='whip'||n=='top'?[g.x,spotMug().top-20]:TOUCH.grab?[TOUCH.x,TOUCH.y]:null)}else if(mode=='done')t=[donePose().x,donePose().b-donePose().h*.6];return t&&[clamp((t[0]-hx)/38,-1,1),clamp((t[1]-hy)/45,-1,1)]}
+function wybCares(){if(mode=='done')return clock-doneAt>1;const n=key(),g=cur.g,v=val();return n=='grind'?g.lock&&v>7&&g.busy>0:n=='shot'?g.run&&v>3:n=='steam'?g.d>0:n=='whip'?D.whip>.15:n=='top'?v>0:n=='art'?g.f>0||cur.locked:false}
+function wybEyes(hx,hy){let t=null;if(wyb.ice)t=wyb.m=='hop'||wyb.m=='back'?null:[wyb.ice.x,wyb.ice.y+(wyb.ice.hit?20:0)];else if(mode=='step'){const g=cur.g,n=key();t=g.fly&&g.fly[0]?[g.fly[0].x,g.fly[0].y]:g.held||(n=='fill'&&(TOUCH.grab||auto)?[g.x,g.y]:n=='shot'?[spotShot().cx,spotShot().hb+10]:n=='steam'?[spotSteam().cx,spotSteam().top-g.l]:n=='grind'?[spotBench().cx,spotBench().y-20]:n=='art'?[g.x,g.y]:n=='whip'||n=='top'?[g.x,spotMug().top-20]:TOUCH.grab?[TOUCH.x,TOUCH.y]:null)}else if(mode=='done')t=[donePose().x,donePose().b-donePose().h*.6];return t&&[clamp((t[0]-hx)/38,-1,1),clamp((t[1]-hy)/45,-1,1)]}
 const over=()=>mode=='step'&&adviceKind()=='over';
 // on the sill
 function wybRoom(){const c=clock%54,sit=mode!='home'||c>38,blink=clock%4.3<.16,[x,y]=G.sill,cheer=Math.max(love,wyb.cheer);if(wyb.m){if(decor.bed=='basket'){catBed(x,y,'basket');catBed(x,y,'basket',1)}else catBed(x,y,decor.bed);return}
@@ -47,23 +47,23 @@ function wybCounter(){if(!wyb.m)return;if(ZOOM.some(h=>h[0]==wyb.m))return wybZo
  if(f.hit){const a=clock-f.hit;if(a<.9){f.x+=wyb.d*1.6;iceCube(f.x,f.y-30*a+190*a*a,f.r+a*9*wyb.d)}}else{shadow(f.x+1,f.y+4,7,2);iceCube(f.x,f.y,f.r)}
  drawCat(x+(m=='stare'&&!still?Math.round(Math.sin(clock*26)*.8):0),y,{bed:'none',pose:'sit',eyes:m=='proud'&&t>.35?'half':'open',look:{gaze:wybEyes(x,y-26),wide:m=='stare'||m=='bat',flat:false},lean:m=='stare'?wyb.d*2:0,paw:m=='bat'?t:0,dir:wyb.d})}
 // peeking over the counter in a close-up
-const peekX=()=>G.tall?(mode=='step'&&(key()=='whip'||key()=='top')?16:22):W-(W>300?52:15);
-function wybPeek(slide=0,up=wyb.up){if(up<=.02)return;const f=floorY(),x=Math.round(peekX()+slide),h=Math.round(sm(up)*18),y=f-h,save=[];if(x<-16||x>W+16)return;for(let j=0;j<24;j++)for(let i=-14;i<=14;i++){const q=(f+j)*W+x+i;if(x+i>=0&&x+i<W&&f+j<H)save.push([q,M[q],S[q]])}
+const peekX=()=>G.tall?(mode=='step'&&key()=='art'||mode=='done'&&D.art?W-22:mode=='step'&&(key()=='whip'||key()=='top')?16:22):W-(W>300?52:15);
+function wybPeek(slide=0,up=wyb.up){if(up<=.02)return;const f=peekY(),x=Math.round(peekX()+slide),h=Math.round(sm(up)*18),y=f-h,save=[];if(x<-16||x>W+16)return;for(let j=0;j<32;j++)for(let i=-14;i<=14;i++){const q=(f+j)*W+x+i;if(x+i>=0&&x+i<W&&f+j<H)save.push([q,M[q],S[q]])}
  const n=mode=='step'?key():'',bad=over()||clock<wyb.till&&wyb.mood=='wow',cheer=Math.max(love,wyb.cheer,mode=='done'&&cur&&cur.stars>=4&&clock-doneAt<4?.3+(clock*.45%1)*.7:0),shy=n=='steam'&&cur.g.d>4.8||bad,duck=n=='top'&&clock-cur.g.sh<.18;
  catShape(()=>{ball(x,y+20,10,9,ID.cat,.26);catHead(x-10,y,cheer>.05||duck||clock%4.1<.14?'shut':'open',{gaze:wybEyes(x,y+10),wide:bad||n=='whip',flat:shy})},x-16,x+16);for(const[q,m,s]of save){M[q]=m;S[q]=s;O[q]=0}
  if(up>.7)for(const s of[-1,1])thing(()=>{ell(x+s*7,f,3,2.4,ID.cat,.36);put(x+s*7-1,f+1,ID.cat,.15);put(x+s*7+1,f+1,ID.cat,.15)},0,x+s*7-5,x+s*7+5);
  if(cheer>.05&&!still)for(let i=0;i<2;i++){const t=(1-cheer)*1.2-i*.2;if(t>0&&t<1)art(ART.heart,x-6+i*8,y-6-t*18,ID.pink,.62)}if(love>.1)nameTag(clamp(x,20,W-20),y-15)}
 
 /* SECRETS. Nothing in the game says how to find these. The first of each kind always happens, later ones only sometimes. */
-const SECRETS={foam:'A PAW PRINT IN THE FOAM',glass:'A PAW PRINT ON THE GLASS',nose:'CREAM ON HIS NOSE',zoom:'THE ZOOMIES'};
+const SECRETS={foam:'A MILKY PAW PRINT BY THE CUP',glass:'A PAW PRINT ON THE GLASS',nose:'CREAM ON HIS NOSE',zoom:'THE ZOOMIES'};
 const found=k=>{if(save.found.includes(k))return;save.found.push(k);keep()};
 const pickSecret=()=>{if(cur.stars<5)return'';const k=!D.hot?'glass':D.whip>.02?'nose':'foam';return!save.found.includes(k)||Math.random()<.35?k:''};
 // after five stars: a long black arm sneaks in from where he is peeking, and leaves its mark
 function wybSneak(){const k=cur&&cur.sec;if(!k)return;const a=clock-doneAt-3,p=donePose();if(a<0)return;const DUR=1.7,t=still?1:clamp(a/DUR),hit=t>=.55;
  if(hit&&!cur.secHit){cur.secHit=clock;if(k=='nose')creamNose=true;else D.paw=1;Sound.squish();found(k);announce('Secret: '+SECRETS[k])}
- if(t<1){const to=k=='glass'?glassPaw(p.x,p.b,p.h):k=='foam'?[p.x,p.b-p.h*.62]:[p.x+(G.tall?-1:1)*p.h*.07,p.b-p.h*.62-D.whip*p.h*.3],x0=peekX(),y0=floorY()-3,e=t<.55?sm(t/.55):1-sm((t-.62)/.38),lift=Math.sin(Math.min(e,1)*3.14)*10+(t<.55?(1-e)*8:0),tx=mix(x0,to[0],e),ty=mix(y0,to[1],e)-lift;
+ if(t<1){const to=k=='glass'?glassPaw(p.x,p.b,p.h):k=='foam'?milkPaw(mugShape(p.x,p.b,p.h*.62,.9,p.o.tilt)):[p.x+(G.tall?-1:1)*p.h*.07,p.b-p.h*.62-D.whip*p.h*.3],x0=peekX(),y0=peekY()-3,e=t<.55?sm(t/.55):1-sm((t-.62)/.38),lift=Math.sin(Math.min(e,1)*3.14)*10+(t<.55?(1-e)*8:0),tx=mix(x0,to[0],e),ty=mix(y0,to[1],e)-lift;
   catShape(()=>{for(let i=0;i<=60;i++){const u=i/60,x=mix(x0,tx,u),y=mix(y0,ty,u)-Math.sin(u*3.14)*14*e;ell(x,y,3.4,3.4,ID.cat,.28)}ell(tx,ty,5,4.4,ID.cat,.34);for(const i of[-3,0,3])put(tx+i,ty+3,ID.cat,.1)},0,W);if(k=='nose'&&hit)ell(tx,ty-1,3,2.4,ID.cream,.96)}
- if(cur.secHit&&clock-cur.secHit>.75&&clock-cur.secHit<4.2){const s=k=='nose'?'WYBIE!':'WYBIE WAS HERE';nameTag(G.tall?p.x:Math.round(Math.min(peekX(),W-wide(s)/2-9)),G.tall?p.b+12:floorY()-36,s)}}
+ if(cur.secHit&&clock-cur.secHit>.75&&clock-cur.secHit<4.2){const s=k=='nose'?'WYBIE!':'WYBIE WAS HERE';nameTag(G.tall||p.R0?p.x:Math.round(Math.min(peekX(),W-wide(s)/2-9)),G.tall?Math.min(H-48,p.b+(p.R0?p.R0*.62:12)):p.R0?Math.min(H-14,p.b+p.R0*.62):peekY()-36,s)}}
 // pet him five times in a row
 let pets=[];function petCount(){pets=pets.filter(t=>clock-t<5).concat(clock);if(pets.length<5||mode!='home'||wyb.m||still)return;pets=[];love=0;Object.assign(wyb,{m:'leap',t:0,ice:null});found('zoom');Sound.meow()}
 function wybZoom(){const t=wyb.t,m=wyb.m,Y=G.base+5,[sx,sy]=G.sill;if(m!='zoom'){const e=m=='leap'?t:1-t;drawCat(sx,mix(sy,Y,e)-Math.sin(e*3.14)*16,{bed:'none',pose:'sit',eyes:'open',look:{wide:true}});return}

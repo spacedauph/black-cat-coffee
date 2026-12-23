@@ -1,15 +1,15 @@
 /* DATA: everything about the game's content lives here.
    To add a drink, copy a line in DRINKS and change the values. The game works out the steps by itself. */
 const DRINKS=[
- // at = total stars needed. pumps = how many are allowed (the order picks one). fill = what goes in last.
+ // at = total stars needed. pumps = how many are allowed (the order picks one). fill = the milk, cream or water. art = ends with latte art, and names the picture shown in menus.
  {id:'usual',name:'THE USUAL',about:'ICED ESPRESSO, MOCHA, CREAM TO THE TOP',at:0,syrup:'MOCHA',pumps:[2,1],ice:[6,8],fill:'CREAM'},
  {id:'vlat',name:'ICED VANILLA LATTE',about:'SWEET, MILKY AND COLD',at:6,syrup:'VANILLA',pumps:[2,3],ice:[4,6],fill:'MILK'},
- {id:'hlat',name:'HOT LATTE',about:'STEAMED MILK WITH A HEART ON TOP',at:14,hot:1,fill:'MILK'},
- {id:'capp',name:'CAPPUCCINO',about:'FOAMY, WITH A DUSTING OF COCOA',at:31,hot:1,fill:'MILK',top:'COCOA'},
+ {id:'hlat',name:'HOT LATTE',about:'STEAMED MILK WITH ART ON TOP',at:14,hot:1,fill:'MILK',art:'heart'},
+ {id:'capp',name:'CAPPUCCINO',about:'FOAMY, WITH A DUSTING OF COCOA',at:31,hot:1,fill:'MILK',top:'COCOA',art:'tulip'},
  {id:'hmoc',name:'HOT MOCHA',about:'WHIPPED CREAM ON TOP',at:41,hot:1,syrup:'MOCHA',pumps:[2,3],fill:'MILK',whip:1,top:'COCOA'},
  {id:'cara',name:'ICED CARAMEL LATTE',about:'GOLDEN AT THE BOTTOM',at:51,syrup:'CARAMEL',pumps:[2,3],ice:[5,7],fill:'MILK'},
  {id:'amer',name:'ICED AMERICANO',about:'JUST COFFEE, ICE AND WATER',at:79,ice:[6,8],fill:'WATER'},
- {id:'hony',name:'HONEY LATTE',about:'HONEY AND A PINCH OF CINNAMON',at:104,hot:1,syrup:'HONEY',pumps:[1,2],fill:'MILK',top:'CINNAMON'},
+ {id:'hony',name:'HONEY LATTE',about:'HONEY AND A PINCH OF CINNAMON',at:104,hot:1,syrup:'HONEY',pumps:[1,2],fill:'MILK',top:'CINNAMON',art:'leaf'},
  // seasonal drinks arrive early when it is their season
  {id:'pepp',name:'PEPPERMINT MOCHA',about:'A WINTER TREAT WITH WHIPPED CREAM',at:62,season:'WINTER',hot:1,syrup:'PEPPERMINT',pumps:[2,3],fill:'MILK',whip:1,top:'COCOA'},
  {id:'rose',name:'ICED ROSE LATTE',about:'PINK AND FLORAL, FOR SPRING',at:70,season:'SPRING',syrup:'ROSE',pumps:[2,3],ice:[4,6],fill:'MILK'},
@@ -17,6 +17,12 @@ const DRINKS=[
  {id:'pump',name:'PUMPKIN LATTE',about:'AUTUMN WITH CINNAMON ON TOP',at:91,season:'AUTUMN',hot:1,syrup:'PUMPKIN',pumps:[2,3],fill:'MILK',whip:1,top:'CINNAMON'}];
 // m = material of the syrup, l = label color
 const SYRUPS={MOCHA:{m:'choc',l:'gold'},VANILLA:{m:'cream',l:'cream'},CARAMEL:{m:'gold',l:'amber'},HONEY:{m:'gold',l:'gold'},PEPPERMINT:{m:'pink',l:'steel'},ROSE:{m:'pink',l:'pink'},COCONUT:{m:'cream',l:'teal'},PUMPKIN:{m:'amber',l:'leaf'}};
+// latte art, easiest first. Pouring one well brings the next into orders. Positions: 0,0 is the middle of the cup, 1 is the rim, y goes down.
+// pours = where to hold still [x, y, size], or wiggle = [start y, end y, width, how many wiggles]. area and layers = what a good one looks like, lean = how uneven it may be
+const ARTS=[
+ {id:'heart',name:'HEART',pours:[[0,-.12,.5]],area:[.13,.5],layers:1},
+ {id:'tulip',name:'TULIP',pours:[[0,.36,.34],[0,-.02,.32],[0,-.4,.3]],area:[.14,.5],layers:3},
+ {id:'leaf',name:'LEAF',wiggle:[.46,-.54,.62,10],area:[.1,.6],layers:4,lean:.5}];
 const CUPS=[
  {id:'heart',name:'HEART CUP',at:0,art:'heart',body:'cream',straw:['pink','cream']},
  {id:'cat',name:'WYBIE CUP',at:3,art:'cat',body:'gold',straw:['cat','gold'],ink:'cat'},
