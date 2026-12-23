@@ -16,7 +16,8 @@ const DRINKS=[
  {id:'coco',name:'COCONUT ICED COFFEE',about:'A BEACH DAY IN A CUP',at:117,season:'SUMMER',syrup:'COCONUT',pumps:[1,2],ice:[7,9],fill:'CREAM'},
  {id:'pump',name:'PUMPKIN LATTE',about:'AUTUMN WITH CINNAMON ON TOP',at:91,season:'AUTUMN',hot:1,syrup:'PUMPKIN',pumps:[2,3],fill:'MILK',whip:1,top:'CINNAMON'}];
 // m = material of the syrup, l = label color, t = how it feels, which is what mood orders look at
-const SYRUPS={MOCHA:{m:'choc',l:'gold',t:'cozy rich choc'},VANILLA:{m:'cream',l:'cream',t:'soft toasty'},CARAMEL:{m:'gold',l:'amber',t:'cozy rich toasty'},HONEY:{m:'gold',l:'gold',t:'cozy soft garden'},PEPPERMINT:{m:'pink',l:'steel',t:'fresh wintry pink'},ROSE:{m:'pink',l:'pink',t:'soft garden pink'},COCONUT:{m:'cream',l:'teal',t:'beach fresh'},PUMPKIN:{m:'amber',l:'leaf',t:'cozy spice'}};
+// n = how a long name is split over the lines of its bottle label
+const SYRUPS={MOCHA:{m:'choc',l:'gold',t:'cozy rich choc'},VANILLA:{m:'cream',l:'cream',n:'VANI LLA',t:'soft toasty'},CARAMEL:{m:'gold',l:'amber',n:'CARA MEL',t:'cozy rich toasty'},HONEY:{m:'gold',l:'gold',t:'cozy soft garden'},PEPPERMINT:{m:'pink',l:'steel',n:'PEPPER MINT',t:'fresh wintry pink'},ROSE:{m:'pink',l:'pink',t:'soft garden pink'},COCONUT:{m:'cream',l:'teal',n:'COCO NUT',t:'beach fresh'},PUMPKIN:{m:'amber',l:'leaf',n:'PUMP KIN',t:'cozy spice'}};
 // latte art, easiest first. Pouring one well brings the next into orders. Positions: 0,0 is the middle of the cup, 1 is the rim, y goes down.
 // pours = where to hold still [x, y, size], or wiggle = [start y, end y, width, how many wiggles]. area and layers = what a good one looks like, lean = how uneven it may be
 const ARTS=[
