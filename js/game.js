@@ -1,7 +1,7 @@
 /* GAME: orders, the steps, scoring, unlocks, saving, menus and the main loop */
 /* ---------- saving: this device always, and the player's account when the page offers it ---------- */
-const FRESH={v:1,t:0,stars:0,got:[],found:[],made:[],best:{},art:{},cup:'heart',decor:{wall:'print',lamp:'rose',lights:'none',bed:'sage',counter:'none'},out:{season:'AUTO',time:'AUTO',sky:'AUTO'},snd:true,mus:true};
-const tidy=s=>{s=s&&typeof s=='object'?s:{};const o={...FRESH,...s,decor:{...FRESH.decor,...s.decor},out:{...FRESH.out,...s.out},best:{...s.best},art:{...s.art}};o.stars=Math.max(0,+o.stars||0);o.got=Array.isArray(o.got)?o.got.map(String):[];o.found=Array.isArray(o.found)?o.found.filter(k=>SECRETS[k]):[];o.made=(Array.isArray(o.made)?o.made:[]).filter(m=>m&&DRINKS.some(d=>d.id==m.d)).slice(-60);return o};
+const FRESH={v:1,t:0,stars:0,got:[],found:[],made:[],best:{},art:{},pics:[],cup:'heart',decor:{wall:'print',lamp:'rose',lights:'none',bed:'sage',counter:'none'},out:{season:'AUTO',time:'AUTO',sky:'AUTO'},snd:true,mus:true};
+const tidy=s=>{s=s&&typeof s=='object'?s:{};const o={...FRESH,...s,decor:{...FRESH.decor,...s.decor},out:{...FRESH.out,...s.out},best:{...s.best},art:{...s.art}};o.stars=Math.max(0,+o.stars||0);o.pics=(Array.isArray(o.pics)?o.pics:[]).filter(p=>p&&typeof p.a=='string'&&p.a);o.got=Array.isArray(o.got)?o.got.map(String):[];o.found=Array.isArray(o.found)?o.found.filter(k=>SECRETS[k]):[];o.made=(Array.isArray(o.made)?o.made:[]).filter(m=>m&&DRINKS.some(d=>d.id==m.d)).slice(-60);return o};
 let save=tidy(),cloud=null,cloudBusy=false,cloudDirty=false;
 try{save=tidy(JSON.parse(localStorage.getItem('coffee-save')))}catch{}
 async function pushCloud(){cloudDirty=true;if(!cloud||cloudBusy)return;cloudBusy=true;while(cloudDirty){cloudDirty=false;try{await cloud.set(JSON.parse(JSON.stringify(save)))}catch{break}}cloudBusy=false}
@@ -37,11 +37,17 @@ const announce=s=>$('live').textContent=s.toLowerCase();
 
 /* ---------- buttons along the bottom: only for choices, never for making the drink ---------- */
 function buttons(){nav.className=mode=='step'||mode=='done'&&D.art?'making':'';
- if(mode=='home')return nav.replaceChildren(btn('NEW ORDER',()=>showOrder(randomOrder()),{cls:'go'}),btn('DRINKS',()=>showBook('DRINKS')),btn('MY CAFE',()=>showCafe('CUPS')));
- if(mode=='done')return nav.replaceChildren(btn('DONE',leaveDone,{cls:'go'}));
- const started=touched(),list=[];if(started)list.push(btn('NEXT',nextStep,{cls:'go'}));if(started&&cur.redo)list.push(btn('REDO',redo));if(!started)list.push(btn('QUIT',quit));nav.replaceChildren(...list)}
+ if(mode=='home')return nav.replaceChildren(btn('NEW ORDER',()=>showOrder(randomOrder()),{cls:'go',max:roomyNav()?999:50}),btn('FREE POUR',freePour,{max:roomyNav()?999:50}),btn('DRINKS',()=>showBook('DRINKS')),btn('MY CAFE',()=>showCafe('CUPS')));
+ if(mode=='done')return nav.replaceChildren(btn('DONE',leaveDone,{cls:'go'}),...(D.art&&!cur.hung?[btn('HANG IT UP',()=>{cur.hung=1;hangUp(small(D.art));Sound.art(true);react('happy');announce('Hung across the window');buttons()})]:[]));
+ const started=touched(),list=[];
+ if(cur.free)return nav.replaceChildren(...(started?[btn('HANG IT UP',()=>{hangUp(small(D.art));Sound.art(true);quit()},{cls:'go'}),btn('CLEAR',()=>{cur.redo=1;redo()}),btn('LEAVE',quit)]:[btn('QUIT',quit)]));
+if(started)list.push(btn('NEXT',nextStep,{cls:'go'}));if(started&&cur.redo)list.push(btn('REDO',redo));if(!started){if(key()=='art'){const free=cur.o.a=='free';list.push(btn(free?'POUR A '+artOf(cur.asked).name:'FREE POUR',()=>{if(trip)return;cur.asked=cur.asked||cur.o.a;cur.o.a=free?cur.asked:'free';cur.g=st().start();fresh();buttons();announce(advice())}))}list.push(btn('QUIT',quit))}nav.replaceChildren(...list)}
+
+const roomyNav=()=>innerWidth>520,small=t=>packArt(shrink(readArt(t),48));
 
 /* ---------- playing an order ---------- */
+// free pour: a finished coffee, a full jug, and no order
+function freePour(){closeSheet();cur={o:{id:'hlat',a:'free'},free:1,steps:['art'],i:0,v:{},redo:1,locked:false,kinds:[],n:[0,0,0],g:{},touch:0,undo:null};const old=D;D=newDrink({hot:1,fill:'MILK',shot:1,milk:.55,art:'',skin:skin()});mode='step';enter('home',old)}
 const range=(a)=>a[Math.random()*a.length|0];
 const makeOrder=d=>({id:d.id,p:d.pumps?(save.best[d.id]?range(d.pumps):d.pumps[0]):0,ice:d.ice?(save.best[d.id]?range([d.ice[0],d.ice[0]+1,d.ice[1]]):d.ice[0]):0,a:d.art?nextArt():''});
 // a picture joins the orders once the one before it went well. A new one is always asked for first
@@ -58,7 +64,7 @@ function nextStep(){if(trip)return;Sound.hush();const was=key();if(cur.i+1>=cur.
 function redo(){const u=JSON.parse(cur.undo);D=u.D;cur.n=u.n;delete cur.v[key()];if(key()=='steam')cur.foam=0;if(key()=='art')cur.art=null;cur.redo=0;enter(null,null,true)}
 function quit(){if(trip)return;const was=key();trip_g=cur.g;cur=null;goHome(was)}
 function finish(was){const p=cur.steps.map(scoreStep),avg=p.reduce((a,b)=>a+b,0)/p.length;cur.p=p;cur.stars=Math.min(starsFor(avg),Math.min(...p)<40?4:5);const o=cur.o;cur.tip=cur.steps.map((n,i)=>[p[i],tipFor(n)]).sort((a,b)=>a[0]-b[0])[0][1]||'EVERY STEP WAS SPOT ON.';
- cur.first=!save.best[o.id];if(o.a)save.art[o.a]=Math.max(save.art[o.a]||0,p[cur.steps.indexOf('art')]);save.stars+=cur.stars;save.best[o.id]=Math.max(save.best[o.id]||0,cur.stars);cur.sec=pickSecret();cur.secHit=0;creamNose=false;save.made.push({d:o.id,k:cur.sec&&cur.sec!='nose'?1:0,s:cur.stars,c:save.cup,p:D.p,y:D.syr,m:+D.milk.toFixed(2),i:D.ice.length,w:+D.whip.toFixed(2),u:D.dust,g:D.good?1:0,...(D.art?{a:packArt(shrink(readArt(D.art),48))}:{}),t:Date.now()});save.made=save.made.slice(-60);cur.gifts=claim();keep();
+ cur.first=!save.best[o.id];if(o.a&&o.a!='free')save.art[o.a]=Math.max(save.art[o.a]||0,p[cur.steps.indexOf('art')]);save.stars+=cur.stars;save.best[o.id]=Math.max(save.best[o.id]||0,cur.stars);cur.sec=pickSecret();cur.secHit=0;creamNose=false;save.made.push({d:o.id,k:cur.sec&&cur.sec!='nose'?1:0,s:cur.stars,c:save.cup,p:D.p,y:D.syr,m:+D.milk.toFixed(2),i:D.ice.length,w:+D.whip.toFixed(2),u:D.dust,g:D.good?1:0,...(D.art?{a:small(D.art)}:{}),t:Date.now()});save.made=save.made.slice(-60);cur.gifts=claim();keep();
  mode='done';doneAt=clock+.55;starsShown=0;let_go();trip_g=cur.g;travel(was,'done');buttons();announce(cur.stars+' stars. '+recapRows().map(r=>r[0]+' '+r[1]+(r[2]?' perfect':'')).join(', ')+'. '+cur.tip)}
 function leaveDone(){if(cur.sec&&cur.sec!='nose')found(cur.sec);creamNose=false;const g=cur.gifts||[];cur=null;goHome('done');if(g.length)setTimeout(()=>mode=='home'&&showGift(g),900)}
 const fromMade=m=>newDrink({hot:drinkOf({id:m.d}).hot,fill:drinkOf({id:m.d}).fill,top:drinkOf({id:m.d}).top,p:clamp(+m.p||0,0,6),syr:SYRUPS[m.y]?m.y:'MOCHA',shot:1,milk:clamp(+m.m||0),ice:Array(clamp(m.i|0,0,9)).fill(9),whip:clamp(+m.w||0,0,1.3),dust:clamp(m.u|0,0,6),good:m.g,paw:m.k?1:0,art:typeof m.a=='string'&&m.a?m.a:null,skin:CUPS.find(c=>c.id==m.c)||CUPS[0]});
@@ -73,8 +79,9 @@ function openSheet(title,tabs,on,body,mini){const again=!sheet.hidden;if(!again)
 function showOrder(o){const d=drinkOf(o),w=Math.min(sheetW()-50,420);openSheet('NEW ORDER',null,'',[box('stack',shown(photo(perfect(o)),1.25),T(d.name,{big:1.5,max:w}),T(d.about,{c:'#85443a',max:w}),T(stepsFor(d).filter(n=>!['grind','tamp','shot'].includes(n)).map(n=>STEPS[n].row(o)).join(', '),{max:w}),box('row',btn('MAKE IT',()=>begin(o),{cls:'go'}),btn('ANOTHER',()=>{showOrder(randomOrder())})))],true)}
 const sheetW=()=>innerWidth>innerHeight?innerWidth*.54:Math.min(innerWidth,760);
 const lockNote=u=>'AT '+needs(u)+' *';
-function showBook(tab){const tabs=[['DRINKS',()=>showBook('DRINKS')],['MADE',()=>showBook('MADE')]];let body;
+function showBook(tab){const tabs=['DRINKS','MADE','PICTURES'].map(n=>[n,()=>showBook(n)]);let body;
  if(tab=='DRINKS')body=[box('grid',...DRINKS.map(d=>{const u={kind:'drink',x:d},ok=owned(u),o={id:d.id,p:d.pumps?d.pumps[0]:0,ice:d.ice?d.ice[0]:0};return btn(d.name,()=>showOrder(makeOrder(d)),{cls:'it',max:92,pic:shown(photo(perfect(o))),off:!ok,note:ok?(save.best[d.id]?'*'.repeat(save.best[d.id]):'NEW'):lockNote(u)})}))];
+ else if(tab=='PICTURES')body=save.pics.length?[box('stack',T('TAP A PICTURE TO HANG IT OR TAKE IT DOWN. THE STRING HOLDS '+HANG+'.',{c:'#85443a',max:sheetW()-50})),box('gap'),box('grid',...[...save.pics].reverse().map(p=>btn(p.h?'HUNG UP':'IN THE BOX',()=>{p.h=p.h?0:1;if(p.h){const up=save.pics.filter(q=>q.h&&q!=p);if(up.length>=HANG)up[0].h=0;hungAt=clock}keep();showBook('PICTURES')},{cls:'it',sel:!!p.h,max:92,pic:shown(photo(newDrink({hot:1,shot:1,milk:.86,art:p.a,skin:skin()})))})))]:[box('stack',T('POUR SOME LATTE ART, THEN TAP HANG IT UP TO KEEP IT HERE.',{max:sheetW()-60}),box('row',btn('FREE POUR',freePour,{cls:'go'})))];
  else body=save.made.length?[...(save.found.length?[box('stack',T('WYBIE SECRETS  '+save.found.length+' OF '+Object.keys(SECRETS).length),...Object.keys(SECRETS).map(k=>T(save.found.includes(k)?SECRETS[k]:'? ? ?',{c:save.found.includes(k)?'#276043':'#85443a',max:sheetW()-50}))),box('gap')]:[]),box('grid',...[...save.made].reverse().map(m=>{const e=box('it stack',shown(photo(fromMade(m))),T('*'.repeat(clamp(m.s|0,1,5)),{c:'#a33c5c'}),T(new Date(+m.t||0).toLocaleDateString('en-US',{month:'short',day:'numeric'}).toUpperCase(),{c:'#85443a'}));return e}))]:[box('stack',T('EVERY DRINK YOU FINISH IS KEPT HERE.',{max:sheetW()-60}))];
  openSheet('DRINKS',tabs,tab,body)}
 function showCafe(tab){const tabs=['CUPS','ROOM','OUTSIDE','SOUND'].map(n=>[n,()=>showCafe(n)]);let body=[];const upd=()=>{keep();applyLook();if(mode=='home'&&!save.made.length)D=newDrink({skin:skin()});showCafe(tab)};
@@ -88,7 +95,8 @@ function giftPic(u){if(u.kind=='drink'){const d=u.x;return photo(perfect({id:d.i
 function showGift(g){const u=g[0],use=()=>{if(u.kind=='cup')save.cup=u.x.id;if(u.kind=='decor')save.decor[u.x.slot]=u.x.id;keep();applyLook()},on=()=>g.length>1?showGift(g.slice(1)):closeSheet();Sound.gift();
  openSheet('A GIFT FOR THE CAFE',null,'',[box('stack',shown(giftPic(u),1.4),T(u.x.name,{big:1.5,max:sheetW()-50}),T(u.kind=='drink'?'A NEW DRINK TO MAKE':u.kind=='cup'?'A NEW CUP':'A NEW DECORATION',{c:'#85443a'}),box('row',u.kind=='drink'?btn('MAKE IT NOW',()=>showOrder(makeOrder(u.x)),{cls:'go'}):btn('USE IT',()=>{use();on()},{cls:'go'}),btn('LATER',on)))],true)}
 
-let last=0,minute=0;function loop(t){requestAnimationFrame(loop);if(document.hidden||t-last<30)return;const dt=Math.min(.12,(t-last)/1000);last=t;update(dt);frame();if((minute+=dt)>60){minute=0;if(mode=='home'){const a=JSON.stringify(env);look();if(a!=JSON.stringify(env))applyLook()}}}
+// 30 frames a second suits pixel art, but pouring follows a finger, so it gets every frame the device can manage
+let last=0,minute=0,cost=20;function loop(t){requestAnimationFrame(loop);const quick=mode=='step'&&key()=='art'&&!trip&&cost<11;if(document.hidden||t-last<(quick?12:30))return;const dt=Math.min(.12,(t-last)/1000),t0=performance.now();last=t;update(dt);frame();cost=mix(cost,performance.now()-t0,.1);if((minute+=dt)>60){minute=0;if(mode=='home'){const a=JSON.stringify(env);look();if(a!=JSON.stringify(env))applyLook()}}}
 // if the page is updated while someone is mid-drink, put them back where they were
 const hot=window.claude?.hot;function boot(d){applyLook();goHome();if(d?.cur&&d.mode=='step'&&d.cur.g){cur=d.cur;D=d.D;mode='step';enter(null,null,true)}buttons();if(!save.made.length&&mode=='home')showOrder(makeOrder(DRINKS[0]));requestAnimationFrame(loop)}
 hot?.snapshot?.(()=>({mode,cur,D}));hot?.ready?hot.ready(boot):boot(hot?.data);

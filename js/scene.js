@@ -52,7 +52,8 @@ function counterItem(){const x=G.ax,b=G.ay,I=ID,k=decor.counter;if(k=='none')ret
  if(k=='radio')thing(()=>{slab(x-12,b-17,25,17,I.wood,.7);ell(x-4,b-8,5,5,I.choc,(a,c)=>((a*5|0)+(c*5|0))%2?.3:.5);ell(x+7,b-10,2,2,I.gold,.8);rect(x+4,b-5,7,2,I.cream,.7);line(x+8,b-17,x+12,b-27,I.steel,.8)},b,x-15,x+15);
  if(k=='jar')thing(()=>{cyl(x,b-17,9,17,I.steel,.62,9,1);for(let i=0;i<10;i++)ell(x-5+(i%3)*5,b-3-(i/3|0)*4,2.6,1.8,I.amber,.5+hash(i,3)*.2);cyl(x,b-20,8,3,I.pink,.65);ball(x,b-22,2,2,I.pink,.7)},b,x-12,x+12)}
 /* everything that stands still, drawn once and copied every frame */
-function buildRooms(){for(const n of['near','room']){L=new Float32Array(W*H);LW=new Float32Array(W*H);room(n=='near');BG[n]={M:M.slice(),S:S.slice(),L,LW}}bM=BG.room.M;bS=BG.room.S}
+let GRAIN=null; // wood grain for the whole screen, for when the camera looks down and the counter fills the view
+function buildRooms(){GRAIN=new Float32Array(W*H);for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++)GRAIN[i]=.46+.12*noise(x/40,y/2.2);shell=null;for(const n of['near','room']){L=new Float32Array(W*H);LW=new Float32Array(W*H);room(n=='near');BG[n]={M:M.slice(),S:S.slice(),L,LW}}bM=BG.room.M;bS=BG.room.S}
 const floorY=()=>Math.round(G.tall?Math.min(H*.72,H-104):H*.74);
 function room(nearView){
  const {C,edge,lx,ly,mx,win:[wx,wy,ww,wh],tall}=G,I=ID;M.fill(0);S.fill(0);O.fill(0);LW.fill(0);obj=uid=0;
