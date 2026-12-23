@@ -49,19 +49,19 @@ function sticker(cx,sy,h,k){sy=Math.round(sy);const sr=Math.max(h<60?5:8,Math.ro
  art(a,cx-(w>>1),sy-(a.length*z>>1),ID[k.ink||'pink'],k.ink=='cat'||k.ink=='choc'?.1:(i,j)=>j<2&&i<3?.72:.56,z);if(k.art=='flower')rect(cx-z,sy-z,z*2,z*2,ID.gold,.75)}
 // tilt = 0 is the mug seen from the side, 1 is seen from above. Works out the rim and the round top of the coffee
 function mugShape(cx,base,h,lv,tilt=0){cx=Math.round(cx);base=Math.round(base);h=Math.round(h);const R=h*.56,ry=R*mix(.24,.9,tilt),tall=h*mix(1,.46,tilt),top=base-tall,ri=ry*mix(.8,.9,tilt);return{cx,base,h,R,ry,tall,top,ri,y0:top+(1-clamp(lv/.9))*tall*.42,rx:R*.88,rs:ri*.95}}
-function mugUp(cx,base,h,d,{handle=true,tilt=0,field=null,ripple=null,gloss=-1}={}){
+function mugUp(cx,base,h,d,{handle=true,tilt=0,field=null,ripple=null,gloss=-1,part=0}={}){ // part 1 = only the mug, 2 = only what is in it
  const I=ID,m=I[d.skin.body],lv=level(d),q0=mugShape(cx,base,h,lv,tilt),{R,ry,tall,top,ri,y0,rx,rs}=q0;({cx,base,h}=q0);
- thing(()=>{ // handle, body, opening
+ if(part!=2){thing(()=>{ // handle, body, opening
   const hr=h*.31,sq=mix(1,.62,tilt),hx=cx+R*.84,hy=top+tall*.45,th=Math.max(3,h*.11);if(handle)for(let y=-hr;y<=hr;y++)for(let x=0;x<=hr;x++){const q=Math.hypot(x,y);if(q<=hr&&q>=hr-th)put(hx+x,hy+y*sq,m,.74-(hr-q)/th*.25-(y>0?.1:0))}
   const f=face(cx);for(let y=0;y<=tall-ry*.5*(1-tilt);y++){const t=y/tall,r=R*(t<.5?1:.6+.4*Math.sqrt(1-((t-.5)/.5)**2*.96));for(let x=-Math.round(r);x<=r;x++){const n=x/(r+.5);put(cx+x,top+y+Math.round(ry*mix(.8,1,tilt)*Math.sqrt(1-n*n)*(1-t*.35)),m,.88-(n-f)**2*.46-t*mix(.08,.3,tilt))}}
   ell(cx,top,R,ry,m,.95)},base,cx-R-4,cx+R+h*.4);
- ell(cx,top,R*.9,ri,m,(a,b)=>.34-b*.12);
+ ell(cx,top,R*.9,ri,m,(a,b)=>.34-b*.12)}if(part==1){mugSticker(q0,d,tilt);return}
  const heart=(x,y)=>{y=-y*1.15+.12;x*=1.25;const q=x*x+y*y-.42;return q*q*q-x*x*y*y*y*1.1<0},pic=field||(d.art?readArt(d.art):null);
  for(let y=-ry;y<=ry;y++)for(let x=-R;x<=R;x++){const a=x/(R*.9),b=y/ri;if(a*a+b*b>1)continue;const yy=(top+y-y0)/rs;if(lv<.05||(x/rx)**2+yy*yy>1||yy<-1)continue;
   let v=.16+.1*noise(x/4,y),mat=I.liquid;if(d.shot>.05)v=.5+.1*noise(x/3,y);
   if(d.art!=null&&d.milk>.05){ // coffee with room for art, or with art on it
-   const u=x/rx,e=Math.hypot(u,yy),w=pic?dotAt(pic,u,yy):0;v=.42+.1*noise(u*9+3,yy*9)-(e>.93?.12:0);if(w<0){mat=I[d.top=='CINNAMON'?'amber':'choc'];v=.34}else{v=mix(v,(d.good?.97:.86+noise(u*14,yy*14)*.14)-(e>.9?.06:0),w)}
-   if(ripple){const r=Math.hypot(u-ripple[0],yy-ripple[1]);if(r<.4&&w>=0)v+=Math.sin(r*34-clock*13)*.07*(1-r/.4)*ripple[2]}
+   const u=x/rx,e=Math.sqrt(u*u+yy*yy),w=pic?dotAt(pic,u,yy):0;v=crema((u+1)*80|0,(yy+1)*80|0)-(e>.93?.12:0);if(w<0){mat=I[d.top=='CINNAMON'?'amber':'choc'];v=.34}else{v=mix(v,(d.good?.97:.86+noise(u*14,yy*14)*.14)-(e>.9?.06:0),w)}
+   if(ripple&&w>=0){const r2=(u-ripple[0])**2+(yy-ripple[1])**2,r=r2<.16?Math.sqrt(r2):1;if(r<.4)v+=Math.sin(r*34-clock*13)*.07*(1-r/.4)*ripple[2]}
    if(gloss>=0){const g=(u+yy*.6)-mix(-1.7,1.7,gloss);if(Math.abs(g)<.16&&w>=0)v+=.2*(1-Math.abs(g)/.16)}}
   else if(d.milk>.05){const e=a*a+b*b;v=.62+.12*noise(x/5,y)-(e>.8?.14:0);if(d.milk>.6&&d.good&&heart(a*1.05,yy*1.05))v=.99;else if(d.milk>.6&&!d.good)v=.72+noise(x/3,y/1.5)*.25;if(d.paw&&pawAt(a*2.1,yy*1.9))v=.36}
   put(cx+x,top+y,d.shot<.02&&d.p?I[(SYRUPS[d.syr]||SYRUPS.MOCHA).m]:mat,d.shot<.02?.4:v)}
@@ -69,9 +69,12 @@ function mugUp(cx,base,h,d,{handle=true,tilt=0,field=null,ripple=null,gloss=-1}=
  if(d.dust&&d.art!=null){if(!pic)for(const[u,v]of dustSpots(d.dust))if((u*rx/R/.9)**2+((y0+v*rs-top)/ri)**2<.96)put(cx+u*rx,y0+v*rs,d.top=='CINNAMON'?I.amber:I.choc,.34)}
  else if(d.dust){const c=d.top=='CINNAMON'?I.amber:I.choc,hgt=d.whip>.02?R*1.05*Math.min(1.15,d.whip):0;for(let i=0;i<d.dust*16;i++){const t=hgt?hash(i,4)*.9:0,a=hash(i,5)*6.28,r=Math.sqrt(hash(i,6))*R*(hgt?.62*(1-t*.8):.72);put(cx+Math.cos(a)*r,top-t*hgt+Math.sin(a)*r*.24-(hgt?2:0),c,.45)}}
  if(d.paw&&d.art!=null){const[X,Y,z]=milkPaw(q0);for(let y=-z;y<=z;y++)for(let x=-z;x<=z;x++)if(pawAt(x/z,y/z/.8))put(X+x,Y+y,I.cream,.92)}
- obj=++uid;sticker(cx,mix(top+h*.58,top+ry+tall*.36,tilt),h*mix(1.5,1.15,tilt),d.skin);
+ if(!part)mugSticker(q0,d,tilt);
  if(d.milk>.4&&!still)for(let i=0;i<30;i++){const a=(i/30+clock*.14)%1,x=cx+Math.sin(a*6+clock+(i&1)*2.4)*R*(.16+a*.2)+(i%3-1),y=top-(d.whip?R*1.1:2)-a*h*.8;if(hash(i,2)>a*.85)lighten(x,y,.24*(1-a),I.wall)}
  obj=0;return{top,sy:Math.min(y0,top+ry*.4),R}}
+const mugSticker=(q,d,tilt)=>{obj=++uid;sticker(q.cx,mix(q.top+q.h*.58,q.top+q.ry+q.tall*.36,tilt),q.h*mix(1.5,1.15,tilt),d.skin);obj=0};
+// the mottled top of the coffee, worked out once
+let cremaMap=null;const crema=(i,j)=>{if(!cremaMap){cremaMap=new Float32Array(162*162);for(let b=0;b<162;b++)for(let a=0;a<162;a++)cremaMap[b*162+a]=.42+.1*noise((a/80-1)*9+3,(b/80-1)*9)}return cremaMap[j*162+i]};
 const dustSpots=n=>Array.from({length:n*16},(_,i)=>{const a=hash(i,5)*6.28,r=Math.sqrt(hash(i,6))*.84;return[Math.cos(a)*r,Math.sin(a)*r]});
 const milkPaw=q=>[q.cx+q.R*1.04,q.base+q.R*mix(.12,.42,q.ry/q.R>.5?1:0),Math.max(3,q.R*.15)]; // beside the cup, never on the art
 // one jug for resting, tipping and steaming: the shape is worked out per dot, so it never blurs when it turns

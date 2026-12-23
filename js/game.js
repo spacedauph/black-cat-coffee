@@ -88,7 +88,8 @@ function giftPic(u){if(u.kind=='drink'){const d=u.x;return photo(perfect({id:d.i
 function showGift(g){const u=g[0],use=()=>{if(u.kind=='cup')save.cup=u.x.id;if(u.kind=='decor')save.decor[u.x.slot]=u.x.id;keep();applyLook()},on=()=>g.length>1?showGift(g.slice(1)):closeSheet();Sound.gift();
  openSheet('A GIFT FOR THE CAFE',null,'',[box('stack',shown(giftPic(u),1.4),T(u.x.name,{big:1.5,max:sheetW()-50}),T(u.kind=='drink'?'A NEW DRINK TO MAKE':u.kind=='cup'?'A NEW CUP':'A NEW DECORATION',{c:'#85443a'}),box('row',u.kind=='drink'?btn('MAKE IT NOW',()=>showOrder(makeOrder(u.x)),{cls:'go'}):btn('USE IT',()=>{use();on()},{cls:'go'}),btn('LATER',on)))],true)}
 
-let last=0,minute=0;function loop(t){requestAnimationFrame(loop);if(document.hidden||t-last<30)return;const dt=Math.min(.12,(t-last)/1000);last=t;update(dt);frame();if((minute+=dt)>60){minute=0;if(mode=='home'){const a=JSON.stringify(env);look();if(a!=JSON.stringify(env))applyLook()}}}
+// 30 frames a second suits pixel art, but pouring follows a finger, so it gets every frame the device can manage
+let last=0,minute=0,cost=20;function loop(t){requestAnimationFrame(loop);const quick=mode=='step'&&key()=='art'&&!trip&&cost<11;if(document.hidden||t-last<(quick?12:30))return;const dt=Math.min(.12,(t-last)/1000),t0=performance.now();last=t;update(dt);frame();cost=mix(cost,performance.now()-t0,.1);if((minute+=dt)>60){minute=0;if(mode=='home'){const a=JSON.stringify(env);look();if(a!=JSON.stringify(env))applyLook()}}}
 // if the page is updated while someone is mid-drink, put them back where they were
 const hot=window.claude?.hot;function boot(d){applyLook();goHome();if(d?.cur&&d.mode=='step'&&d.cur.g){cur=d.cur;D=d.D;mode='step';enter(null,null,true)}buttons();if(!save.made.length&&mode=='home')showOrder(makeOrder(DRINKS[0]));requestAnimationFrame(loop)}
 hot?.snapshot?.(()=>({mode,cur,D}));hot?.ready?hot.ready(boot):boot(hot?.data);

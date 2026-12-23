@@ -66,10 +66,13 @@ const stars=(x,y,n,m=ID.ui,v=.42)=>{for(let i=0;i<5;i++)art(STAR,x+i*9,y,i<n?m:I
 const card=(x,y,w,h)=>{obj=++uid;rect(x+2,y+3,w,h+1,ID.wall,.03);rect(x,y,w,h,ID.ui,(i,j)=>j==0||i==0?.98:.78);for(let i=0;i<w;i+=4)rect(x+i,y+h,2,1,ID.ui,.78);obj=0};
 
 // light pass: material + brightness + light = color
-function paint(buf,flat){const h=HOUR.now,on=lampOn,amb=flat?.95:on?h.amb:h.amb-.1,pow=flat?0:on?h.pow:.04,win=flat?0:h.win;
- for(let i=0,y=0;y<H;y++)for(let x=0;x<W;x++,i++){const m=M[i],r=COL[m],l=L[i];let s=S[i],d=(BAY[(y&3)*4+(x&3)]+.5)/16-.5;
-  if(flat&&m==ID.wall&&s==0){buf[i]=0;continue}
-  if(!SELF.has(m)){const k=amb+l*pow+LW[i]*win;s=m==ID.liquid?s*clamp(.62+k*.36,0,1.04):s*k;d*=m==ID.wall||m==ID.wood?.75:m==ID.liquid?.4:.18}else d*=m==ID.sky?.7:0;
-  buf[i]=r[clamp(Math.floor(s*r.length+d),0,r.length-1)]}}
+// (this runs for every dot of every frame, so it reads from flat tables)
+const PAL=new Uint32Array(256),LEN=new Uint8Array(32),KIND=new Uint8Array(32),GRIT=new Float32Array(32*16); // KIND: 0 lit, 1 glows by itself, 2 drink
+function paint(buf,flat){const h=HOUR.now,on=lampOn,amb=flat?.95:on?h.amb:h.amb-.1,pow=flat?0:on?h.pow:.04,win=flat?0:h.win,clear=flat?ID.wall:-1;
+ COL.forEach((r,m)=>{LEN[m]=r.length;KIND[m]=SELF.has(m)?1:m==ID.liquid?2:0;const g=KIND[m]==1?(m==ID.sky?.7:0):m==ID.wall||m==ID.wood?.75:m==ID.liquid?.4:.18;for(let b=0;b<16;b++)GRIT[m*16+b]=((BAY[b]+.5)/16-.5)*g;r.forEach((c,q)=>PAL[m*8+q]=c)});
+ for(let i=0,y=0;y<H;y++){const row=(y&3)*4;for(let x=0;x<W;x++,i++){const m=M[i],n=LEN[m],t=KIND[m];let s=S[i];
+  if(s==0&&m==clear){buf[i]=0;continue}
+  if(t!=1){const k=amb+L[i]*pow+LW[i]*win;if(t==2){const q=.62+k*.36;s*=q<0?0:q>1.04?1.04:q}else s*=k}
+  const c=Math.floor(s*n+GRIT[m*16+row+(x&3)]);buf[i]=PAL[m*8+(c<0?0:c>=n?n-1:c)]}}}
 // draw something small on its own little canvas (used for menu pictures)
 function snap(w,h,fn){const k=[W,H,M,S,O,L,LW,G,obj,uid];alloc(w,h);G={lx:-20,ly:0};obj=uid=0;const c=document.createElement('canvas');try{fn();c.width=w;c.height=h;const g=c.getContext('2d'),im=g.createImageData(w,h);paint(new Uint32Array(im.data.buffer),true);g.putImageData(im,0,0)}finally{[W,H,M,S,O,L,LW,G,obj,uid]=k}return c}
