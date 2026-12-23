@@ -184,8 +184,8 @@ function roomTick(dt){if(wyb.m)return;const want=mode=='home'&&nap=='warm'&&!awa
 function napPose(id,x,y,cheer,z=true){if(id=='curl'||id=='warm')curlCat(x,y);else if(id=='belly')bellyCat(x,y,still?0:Math.sin(clock*.9)*.8);else if(id=='box')boxCat(x,y,'shut',{});else return false;if(cheer)hearts(x,y-26);else if(z)snore(x-2,y-(id=='box'?34:24));return true}
 // draws him if he is having one of the naps he learned. Says false when the usual loaf or sitting up will do
 function room(cheer){if(trip&&(trip.from=='visit'||trip.to=='visit')){emptyBed();return true}if(perch>0){emptyBed();const[x,y]=spotNow();if(perch>=1)napPose('warm',x,y,cheer);else catRun(x,y,G.sill[0]>machineTop()[0]==(mode=='home'&&nap=='warm'&&!awake())?-1:1,1.2);if(love>.1)nameTag(x,y+3);return true}
- if(mode!='home'||awake()||nap=='loaf'||nap=='warm')return false;const[x,y]=G.sill,up=nap=='box'||decor.bed=='none'?0:decor.bed=='basket'?6:2;if(nap!='box')catBed(x,y,decor.bed);napPose(nap,x,y-up,cheer);if(nap!='box'&&decor.bed=='basket')catBed(x,y,'basket',1);if(love>.1)nameTag(x,y+3);return true}
-const emptyBed=()=>{const[x,y]=G.sill;catBed(x,y,decor.bed);if(decor.bed=='basket')catBed(x,y,'basket',1)};
+ if(mode!='home'||awake()||nap=='loaf'||nap=='warm')return false;const[x,y]=G.sill,up=nap=='box'||decor.bed=='none'?0:deepBed(decor.bed)?6:2;if(nap!='box')catBed(x,y,decor.bed);napPose(nap,x,y-up,cheer);if(nap!='box'&&deepBed(decor.bed))catBed(x,y,decor.bed,1);if(love>.1)nameTag(x,y+3);return true}
+const emptyBed=()=>{const[x,y]=G.sill;catBed(x,y,decor.bed)};
 const signAt=()=>[G.win[0]+G.win[2]-17,G.win[1]+G.win[3]+12];
 function sign(){const[x,y]=signAt(),w=43;for(const a of[-14,14])rect(x+a,y-3,1,4,ID.choc,.3);thing(()=>slab(x-21,y,w,13,ID.wood,.72),0,x-24,x+25);art(ART.paw,x-18,y+3,ID.cream,.9);say('PLAY',x-6,y+4,ID.cream,.95)}
 const onSign=(x,y)=>{const[a,b]=signAt();return Math.abs(x-a)<25&&y>b-5&&y<b+19};

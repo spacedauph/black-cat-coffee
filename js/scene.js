@@ -8,7 +8,7 @@ function plan(cssH){
  G={tall,C,cup,big,base:C+(tall?36:29),edge:C+(tall?52:44),lx:tall?cup+9:cup-20,ly:tall?C-128:20,ch:tall?104:98,mx:tall?5:Math.max(8,cup-136),
   win:tall?[W-84,Math.max(10,C-196),72,88]:[Math.min(cup+44,W-84),10,72,Math.min(70,C-54)],bx:tall?W-46:cup+50,jug:tall?[W-47,C+43]:[cup+72,C+26],
   ax:tall?W-15:Math.min(W-14,cup+92),ay:C+(tall?4:3)};
- G.art=tall?(big?[10,C-196,66,44]:[8,50,66,40]):[G.mx+2,6,Math.min(44,cup-G.mx-60),Math.max(30,C-96)];
+ G.art=tall?(big?[10,C-196,66,44]:[8,50,66,40]):[G.mx+2,6,Math.min(44,cup-G.mx-60),Math.max(30,C-96)];if(!tall&&G.mx<70&&C>=140){G.art[1]=31;G.art[3]=C-112} // hang below the star card, not behind it
  G.sill=[G.win[0]+30,G.win[1]+G.win[3]+3]}
 const isDim=()=>env.time=='NIGHT'||env.time=='EVENING';
 function drawWindow(){
@@ -42,14 +42,17 @@ function wallArt(){const [x,y,w,h]=G.art,I=ID,k=decor.wall;if(w<30)return;
   rect(x,y,w,h,I.pink,(i,j)=>.22+(hash(i>>1,j>>1)>.86?.3:0));const n=2,pw=Math.floor((w-6-(n-1)*4)/n);for(let p=0;p<n;p++){const X=x+3+p*(pw+4);rect(X-1,y+4,pw+2,h-9,I.cat,.35);rect(X,y+5,pw,h-11,I.cream,.86);rect(X,y+5,pw,4,I.amber,(i,j)=>(i+j)%2?.75:.6);
    const s=[['#...#.....','####......','####......','.########.','..########','..##...##.'],['#.#.....#.','###......#','###......#','.#########','..#######.','..#.#.#.#.'],['..#.#.','..###.','..###.','.####.','######','######','.####.','....##']][p%3];const z=pw>=20?2:1;art(s,X+(pw-s[0].length*z>>1),Math.round(y+h/2-s.length*z/2+3),p==1?I.pink:I.cat,p==1?.36:.14,z)}
   for(let i=0;i<w;i+=2)rect(x+i,y+h,1,2,I.pink,.3)},0,x-2,x+w+2);
+ else if(k=='clock')clockStill();
  else if(k=='neon'){const cx=x+w/2,cy=y+h/2;for(let j=-20;j<=20;j++)for(let i=-24;i<=24;i++){const d=Math.hypot(i,j);if(d<24&&cy+j>0&&cx+i>0)lighten(cx+i,cy+j,(1-d/24)*.4,I.wall)}const z=h>34?3:2,a=ART.heart,X=cx-z*3.5,Y=cy-z*3;for(let j=0;j<6;j++)for(let i=0;i<7;i++){const f=(b,c)=>a[c]&&a[c][b]=='#';if(f(i,j)&&(!f(i-1,j)||!f(i+1,j)||!f(i,j-1)||!f(i,j+1)))rect(X+i*z,Y+j*z,z,z,I.pink,.97)}rect(cx,0,1,Math.max(0,Y+z),I.wall,.08)}
  else{const fw=Math.min(34,w),X=x+((w-fw)>>1);thing(()=>{rect(X,y,fw,h,I.gold,(i,j)=>i==0||j==0?.8:i==fw-1||j==h-1?.25:.5);rect(X+3,y+3,fw-6,h-6,I.cream,.88)},0,X-2,X+fw+2);line(X+fw/2,y+h-7,X+fw/2-1,y+8,I.leaf,.35);for(let i=0;i<5;i++)for(const s of[-1,1])ell(X+fw/2+s*(4+i%2),y+h-12-i*(h-22)/5-(s>0?2:0),3,1.4,I.leaf,.42+i*.04)}}
 function lampShade(){const {lx,ly}=G,I=ID,k=decor.lamp;thing(()=>{rect(lx,0,1,ly-11,I.wall,.05);if(k=='moon'){ball(lx,ly-6,11,10,I.cream,.86);for(let i=-9;i<8;i+=4)rect(lx-10,ly-6+i,21,1,I.cream,.62)}
-  else{rect(lx-1,ly-13,3,3,I.gold,.8);for(let j=0;j<11;j++){const r=2+Math.round(Math.sqrt(j/10)*13);for(let x=-r;x<=r;x++)put(lx+x,ly-10+j,k=='teal'?I.teal:I.pink,.72-(x/r+.3)**2*.3+(j<1?.1:0))}rect(lx-14,ly+1,29,1,I.gold,.75)}},0,lx-20,lx+20)}
+  else{rect(lx-1,ly-13,3,3,I.gold,.8);for(let j=0;j<11;j++){const r=2+Math.round(Math.sqrt(j/10)*13);for(let x=-r;x<=r;x++)put(lx+x,ly-10+j,k=='glass'?[I.teal,I.gold,I.pink,I.leaf,I.amber][Math.floor((x/r+1)*2.49)]:k=='teal'?I.teal:I.pink,k=='glass'&&(j==4||[-.6,-.2,.2,.6].some(e=>Math.abs(x-e*r)<.5))?.2:.72-(x/r+.3)**2*.3+(j<1?.1:0))}rect(lx-14,ly+1,29,1,I.gold,.75)}},0,lx-20,lx+20)}
 const lightSpots=()=>{const n=Math.ceil(W/15),o=[];for(let i=0;i<=n;i++){const x=i*15+3,span=(x%60)/60;o.push([x,Math.round(1+Math.sin(span*3.14)*6)])}return o};
 function counterItem(){const x=G.ax,b=G.ay,I=ID,k=decor.counter;if(k=='none')return;shadow(x+1,b,11,3);
  if(k=='candle')thing(()=>{cyl(x,b-15,7,15,I.pink,.6,7,1);ell(x,b-15,6,1.6,I.cream,.8);rect(x,b-19,1,4,I.choc,.4)},b,x-10,x+10);
  if(k=='radio')thing(()=>{slab(x-12,b-17,25,17,I.wood,.7);ell(x-4,b-8,5,5,I.choc,(a,c)=>((a*5|0)+(c*5|0))%2?.3:.5);ell(x+7,b-10,2,2,I.gold,.8);rect(x+4,b-5,7,2,I.cream,.7);line(x+8,b-17,x+12,b-27,I.steel,.8)},b,x-15,x+15);
+ if(k=='cake')thing(()=>{cyl(x,b-6,3,6,I.steel,.7,6);ell(x,b-7,13,2,I.steel,.9);cyl(x,b-17,9,10,I.pink,.66,9,1);ell(x,b-17,9,2,I.cream,.92);for(let i=-8;i<9;i+=4)rect(x+i,b-16,2,3+(i&4?1:0),I.cream,.9);rect(x-9,b-11,19,1,I.cream,.8);ball(x,b-20,2,2,I.pink,.45)},b,x-15,x+15);
+ if(k=='record')thing(()=>{slab(x-13,b-10,27,10,I.wood,.66);rect(x-10,b-5,3,2,I.gold,.8);rect(x+8,b-5,3,2,I.gold,.8);ell(x,b-12,13,4,I.wood,.85);ell(x-3,b-14,9.5,3.2,I.cat,.22);ell(x-3,b-14,3,1.2,I.pink,.6);line(x+10,b-18,x+4,b-14,I.steel,.9);rect(x+9,b-19,3,4,I.steel,.7)},b,x-16,x+16);
  if(k=='jar')thing(()=>{cyl(x,b-17,9,17,I.steel,.62,9,1);for(let i=0;i<10;i++)ell(x-5+(i%3)*5,b-3-(i/3|0)*4,2.6,1.8,I.amber,.5+hash(i,3)*.2);cyl(x,b-20,8,3,I.pink,.65);ball(x,b-22,2,2,I.pink,.7)},b,x-12,x+12)}
 /* everything that stands still, drawn once and copied every frame */
 let GRAIN=null; // wood grain for the whole screen, for when the camera looks down and the counter fills the view
@@ -100,8 +103,10 @@ function weather(){const [wx,wy,ww,wh]=G.win,I=ID,open=(m)=>m==I.sky||m==I.city|
  if(env.season=='SUMMER'&&isDim()&&k!='RAIN')for(let i=0;i<7;i++)if(Math.sin(t*1.4+i*2.1)>.1)on(wx+ww*(.1+hash(i,71)*.8)+Math.sin(t*.5+i)*5,wy+wh*(.5+hash(i,72)*.4)+Math.cos(t*.4+i*3)*4,.8,I.glow);
  if(k=='CLEAR'&&(env.time=='MORNING'||env.time=='DAY'))for(let i=0;i<2;i++){const x=(t*(5+i)+i*50)%(ww+60)-20,y=wh*.24+i*7+Math.sin(t+i)*2,f=Math.sin(t*7+i)>0?1:0;on(wx+x-1,wy+y-f,.25,I.city);on(wx+x,wy+y,.25,I.city);on(wx+x+1,wy+y-f,.25,I.city)}}
 function machineSteam(){if(still)return;const [x,y]=G.steam;for(let i=0;i<34;i++){const a=(i/34+clock*.16)%1,p=a*30,sx=x+Math.sin(a*7+clock*1.3+(i&1)*2.4)*(1+a*4)+(i%3-1),q=Math.round(y-p)*W+Math.round(sx);if(hash(i,2)>a*.85&&q>0)S[q]=Math.min(.95,S[q]+.3*(1-a))}}
+// a folded paper star on its thread
+const paperStar=(x,y,tw)=>{rect(x,y,1,3,ID.choc,.4);art(STAR,x-3,y+3,ID.gold,(i,j)=>i<3?.72+tw*.25:.6+tw*.2)};
 function glows(){const I=ID;
- if(decor.lights!='none')lightSpots().forEach(([x,y],i)=>{const tw=still?.7:.62+.3*Math.sin(clock*1.3+i*2.4);if(decor.lights=='fairy'){put(x,y+1,I.glow,tw);put(x,y+2,I.glow,tw-.15);for(const[a,b]of[[-1,2],[1,2],[0,4],[-1,1],[1,1],[0,3]])lighten(x+a,y+b,.2,I.wall)}else{const m=[I.pink,I.gold,I.teal][i%3];ell(x,y+4,3,3.4,m,(a,b)=>.72+tw*.2-a*a*.25);rect(x-1,y,3,1,I.choc,.4)}});
+ if(decor.lights!='none')lightSpots().forEach(([x,y],i)=>{const tw=still?.7:.62+.3*Math.sin(clock*1.3+i*2.4);if(decor.lights=='fairy'){put(x,y+1,I.glow,tw);put(x,y+2,I.glow,tw-.15);for(const[a,b]of[[-1,2],[1,2],[0,4],[-1,1],[1,1],[0,3]])lighten(x+a,y+b,.2,I.wall)}else if(decor.lights=='stars'){if(i%2)paperStar(x,y,tw)}else{const m=[I.pink,I.gold,I.teal][i%3];ell(x,y+4,3,3.4,m,(a,b)=>.72+tw*.2-a*a*.25);rect(x-1,y,3,1,I.choc,.4)}});
  if(decor.counter=='candle'){const x=G.ax,y=G.ay-20,f=still?0:Math.round(Math.sin(clock*9)*.6);rect(x,y-3,1,4,I.glow,.95);put(x+f,y-4,I.glow,.7);put(x-1,y-1,I.glow,.5);put(x+1,y-1,I.glow,.5);for(let j=-9;j<10;j++)for(let i=-9;i<10;i++){const d=Math.hypot(i,j);if(d<9)lighten(x+i,y+j,(1-d/9)*.14,I.wall)}}
  if(!still&&lampOn&&isDim())for(let i=0;i<14;i++){const x=G.lx+(hash(i,1)-.5)*76+Math.sin(clock*.3+i)*5,y=G.ly+12+(hash(i,2)*70+clock*(1+hash(i,5)))%70;lighten(x,y,.22,I.wall)}
  if(decor.lamp!='moon')ell(G.lx,G.ly+3,3,2.4,lampOn?I.glow:I.steel,lampOn?.97:.45)}

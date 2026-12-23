@@ -41,9 +41,12 @@ function glassUp(cx,base,h,d,{line:mark,straw=0,sink=0}={}){
  for(let i=0;i<120;i++){const a=i/120*3.1416;put(cx+Math.cos(a)*hw(0),base+Math.sin(a)*hw(0)*.14,I.steel,.72)}
  if(N&&h>60)for(let i=0;i<(big?34:12);i++){const u=.1+hash(i,21)*.75,sl=!still&&i%5==0?(clock*.02+hash(i,3))%1*.3:0,X=cx+(hash(i,22)*1.7-.85)*hw(u),Y=base-(u-sl*.4)*h;gl(X,Y,.34);if(big){gl(X+1,Y,.2);gl(X,Y+1,-.12)}}
  if(d.paw&&h>45){const[X,Y,z]=glassPaw(cx,base,h);for(let y=-z;y<=z;y++)for(let x=-z;x<=z;x++)if(pawAt(x/z,y/z))put(X+x,Y+y,I.steel,.86)}
- sticker(cx,base-h*.43,h,k);
+ sticker(cx,base-h*.43,h,k);if(d.whip>.02||d.dust)topping(cx,d.whip>.02?top:base-lv*h,RT,d,d.whip>.02?1:.58);
  if(mark&&lv<LINE-.03&&(still||clock%1<.7)){const R=hw(LINE)+4,Y=base-LINE*h;for(let i=0;i<4;i++){rect(cx-R-3+i-1,Y-3+i,1,7-i*2,I.glow,.7);rect(cx+R+3-i+1,Y-3+i,1,7-i*2,I.glow,.7)}}
  obj=0;return{top,sy:base-Math.max(.05,lv)*h,R:RT}}
+// whipped cream, and cocoa or cinnamon over it. R = how wide the cup is, flat = how round the drink's top looks when there is no cream
+function topping(cx,top,R,d,flat=1){if(d.whip>.02){const n=Math.ceil(Math.min(1.15,d.whip)*14);thing(()=>{for(let i=0;i<n;i++){const t=i/14,r=R*.8*(1-t*.82),a=i*2.1;ball(cx+Math.cos(a)*r*.32,top-t*R*1.05,r*.74,Math.max(2,R*.17),ID.cream,.78-(i%2)*.06)}},0,cx-R-6,cx+R+6)}
+ if(d.dust&&d.art==null){const c=d.top=='CINNAMON'?ID.amber:ID.choc,hgt=d.whip>.02?R*1.05*Math.min(1.15,d.whip):0;for(let i=0;i<d.dust*16;i++){const t=hgt?hash(i,4)*.9:0,a=hash(i,5)*6.28,r=Math.sqrt(hash(i,6))*R*(hgt?.62*(1-t*.8):.72);rect(cx+Math.cos(a)*r,top-t*hgt+Math.sin(a)*r*.24*flat-(hgt?2:0),R>28&&i%3?2:1,1,c,!hgt&&d.fill=='WATER'?.8:.45)}}}
 function sticker(cx,sy,h,k){sy=Math.round(sy);const sr=Math.max(h<60?5:8,Math.round(h*.078)),z=h>125?2:1,a=ART[k.art],w=a[0].length*z;
  ell(cx,sy,sr,sr,k.body=='cream'||k.body=='pink'?ID.cream:ID[k.body],(a,b)=>a*a+b*b>.78?.42:.88);if(h<50){rect(cx-1,sy-1,3,3,ID[k.ink||'pink'],k.ink=='cat'?.1:.6);return}
  art(a,cx-(w>>1),sy-(a.length*z>>1),ID[k.ink||'pink'],k.ink=='cat'||k.ink=='choc'?.1:(i,j)=>j<2&&i<3?.72:.56,z);if(k.art=='flower')rect(cx-z,sy-z,z*2,z*2,ID.gold,.75)}
@@ -63,11 +66,11 @@ function mugUp(cx,base,h,d,{handle=true,tilt=0,field=null,ripple=null,gloss=-1,p
    const u=x/rx,e=Math.sqrt(u*u+yy*yy),w=pic?dotAt(pic,u,yy):0;v=crema((u+1)*80|0,(yy+1)*80|0)-(e>.93?.12:0);if(w<0){mat=I[d.top=='CINNAMON'?'amber':'choc'];v=.34}else{v=mix(v,(d.good?.97:.86+noise(u*14,yy*14)*.14)-(e>.9?.06:0),w)}
    if(ripple&&w>=0){const r2=(u-ripple[0])**2+(yy-ripple[1])**2,r=r2<.16?Math.sqrt(r2):1;if(r<.4)v+=Math.sin(r*34-clock*13)*.07*(1-r/.4)*ripple[2]}
    if(gloss>=0){const g=(u+yy*.6)-mix(-1.7,1.7,gloss);if(Math.abs(g)<.16&&w>=0)v+=.2*(1-Math.abs(g)/.16)}}
+  else if(d.fill=='WATER'&&d.milk>.05)v=.3+.1*noise(x/3,y);
   else if(d.milk>.05){const e=a*a+b*b;v=.62+.12*noise(x/5,y)-(e>.8?.14:0);if(d.milk>.6&&d.good&&heart(a*1.05,yy*1.05))v=.99;else if(d.milk>.6&&!d.good)v=.72+noise(x/3,y/1.5)*.25;if(d.paw&&pawAt(a*2.1,yy*1.9))v=.36}
   put(cx+x,top+y,d.shot<.02&&d.p?I[(SYRUPS[d.syr]||SYRUPS.MOCHA).m]:mat,d.shot<.02?.4:v)}
- if(d.whip>.02){const w=Math.min(1.15,d.whip),n=Math.ceil(w*14);thing(()=>{for(let i=0;i<n;i++){const t=i/14,r=R*.8*(1-t*.82),a=i*2.1;ball(cx+Math.cos(a)*r*.32,top-t*R*1.05,r*.74,Math.max(2,R*.17),I.cream,.78-(i%2)*.06)}},0,cx-R-6,cx+R+6)}
+ if(d.whip>.02||d.dust&&d.art==null)topping(cx,top,R,d);
  if(d.dust&&d.art!=null){if(!pic)for(const[u,v]of dustSpots(d.dust))if((u*rx/R/.9)**2+((y0+v*rs-top)/ri)**2<.96)put(cx+u*rx,y0+v*rs,d.top=='CINNAMON'?I.amber:I.choc,.34)}
- else if(d.dust){const c=d.top=='CINNAMON'?I.amber:I.choc,hgt=d.whip>.02?R*1.05*Math.min(1.15,d.whip):0;for(let i=0;i<d.dust*16;i++){const t=hgt?hash(i,4)*.9:0,a=hash(i,5)*6.28,r=Math.sqrt(hash(i,6))*R*(hgt?.62*(1-t*.8):.72);put(cx+Math.cos(a)*r,top-t*hgt+Math.sin(a)*r*.24-(hgt?2:0),c,.45)}}
  if(d.paw&&d.art!=null){const[X,Y,z]=milkPaw(q0);for(let y=-z;y<=z;y++)for(let x=-z;x<=z;x++)if(pawAt(x/z,y/z/.8))put(X+x,Y+y,I.cream,.92)}
  if(!part)mugSticker(q0,d,tilt);
  if(d.milk>.4&&!still)for(let i=0;i<30;i++){const a=(i/30+clock*.14)%1,x=cx+Math.sin(a*6+clock+(i&1)*2.4)*R*(.16+a*.2)+(i%3-1),y=top-(d.whip?R*1.1:2)-a*h*.8;if(hash(i,2)>a*.85)lighten(x,y,.24*(1-a),I.wall)}

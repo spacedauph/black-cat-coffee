@@ -4,7 +4,7 @@
    - swell: milk arriving at a spot pushes everything around it outward, so older milk folds into curved layers
    - drag: a quick stream pulls the surface along with it, which is what puts the point on a heart
    Nothing is stamped on. The heart, the tulip and the leaf all come out of these two rules. */
-const newPour=()=>({blobs:[],layer:[],at:1,dust:[],last:null,seed:null,speed:0,sum:0,used:0});
+const newPour=()=>({blobs:[],lines:[],layer:[],at:1,dust:[],last:null,seed:null,speed:0,sum:0,used:0});
 const slack=(x,y)=>clamp((.93-Math.sqrt(x*x+y*y))/.22); // milk slows down as it nears the rim, so a brown ring always stays
 // both rules in one pass over every point, because this runs several times a frame. q = how much milk arrives, pull = how hard the stream drags
 function flowStep(s,x,y,q,mx,my,pull){const m=pull&&Math.sqrt(mx*mx+my*my),ux=m&&mx/m,uy=m&&my/m,move=b=>{for(let i=0,n=b.length;i<n;i+=2){let px=b[i],py=b[i+1],dx=px-x,dy=py-y,d=dx*dx+dy*dy;
@@ -12,7 +12,7 @@ function flowStep(s,x,y,q,mx,my,pull){const m=pull&&Math.sqrt(mx*mx+my*my),ux=m&
   if(m&&d<.84){const a=dx*ux+dy*uy,c=dx*uy-dy*ux,e=(a<0?a*a*.12:a*a)+c*c;if(e<.1){const f=pull*Math.exp(-e/.012)*slack(px,py);px+=mx*f;py+=my*f;dx=px-x;dy=py-y;d=dx*dx+dy*dy}}
   // swell. Too far away to matter is skipped
   if(q>d*.0004){const f=(Math.sqrt(1+q/(d>1e-6?d:1e-6))-1)*slack(px,py);px+=dx*f;py+=dy*f}
-  b[i]=px;b[i+1]=py}};for(const b of s.blobs)move(b);for(const d of s.dust)move(d)}
+  b[i]=px;b[i+1]=py}};for(const b of s.blobs)move(b);for(const d of s.dust)move(d);for(const l of s.lines)move(l.p)}
 function pourAt(s,x,y,dt){const r=Math.hypot(x,y);if(r>.84){x*=.84/r;y*=.84/r}const[lx,ly]=s.last||[x,y],dist=Math.hypot(x-lx,y-ly);s.speed=s.last?mix(s.speed,dist/dt,.5):0;s.last=[x,y];
  const n=Math.max(1,Math.ceil(dist/.03)),fast=s.pull?1:clamp((s.speed-.6)/3),q=.088*dt/n/(1+(s.pull?Math.max(3,s.speed):s.speed)*.9),mx=(x-lx)/n,my=(y-ly)/n;
  for(let i=1;i<=n;i++){const X=lx+mx*i,Y=ly+my*i;let dragged=false;
@@ -28,7 +28,15 @@ const pads={}; // one small canvas per size, kept, because making one mid-pour c
 function develop(s,n){let g=pads[n];if(!g){const c=document.createElement('canvas');c.width=c.height=n;g=pads[n]=c.getContext('2d',{willReadFrequently:true})}g.clearRect(0,0,n,n);g.fillStyle='#fff';g.lineWidth=n*.026;g.lineJoin='round';
  // coffee squeezed between two layers gets too thin to see, so each layer first cuts a fine line around itself. The last swipe (0) never cuts
  const order=[...new Set(s.layer)].sort((a,b)=>(a||1e9)-(b||1e9));for(const k of order){g.beginPath();s.blobs.forEach((b,q)=>{if(s.layer[q]!=k)return;for(let i=0;i<b.length;i+=2)g[i?'lineTo':'moveTo']((b[i]+1)*n/2,(b[i+1]+1)*n/2);g.closePath()});if(k){g.globalCompositeOperation='destination-out';g.stroke();g.globalCompositeOperation='source-over'}g.fill()}
- const d=g.getImageData(0,0,n,n).data,v=new Float32Array(n*n);for(let i=0;i<v.length;i++)v[i]=d[i*4+3]/255;for(const[x,y]of s.dust){const i=((y+1)*n/2|0)*n+((x+1)*n/2|0);if(v[i]<.6)v[i]=-1}return{n,v}}
+ const d=g.getImageData(0,0,n,n).data,v=new Float32Array(n*n);for(let i=0;i<v.length;i++)v[i]=d[i*4+3]/255;etch(s,n,v);for(const[x,y]of s.dust){const i=((y+1)*n/2|0)*n+((x+1)*n/2|0);if(v[i]<.6)v[i]=-1}return{n,v}}
+// the barista's pen. A line is coffee where it crosses milk and milk where it crosses coffee, so it always shows.
+// Its points move with the milk like everything else, so pouring next to a line bends it
+function etch(s,n,v){if(!s.lines.length)return;const g=pads.pen||(pads.pen=document.createElement('canvas').getContext('2d',{willReadFrequently:true})),c=g.canvas,h=n/2;if(c.width!=n)c.width=c.height=n;else g.clearRect(0,0,n,n);g.lineCap=g.lineJoin='round';
+ for(const{p,w}of s.lines){g.lineWidth=Math.max(1.4,w*h);g.beginPath();g.moveTo((p[0]+1)*h,(p[1]+1)*h);if(p.length<4)g.lineTo((p[0]+1)*h+.01,(p[1]+1)*h);
+  for(let i=2;i<p.length-2;i+=2)g.quadraticCurveTo((p[i]+1)*h,(p[i+1]+1)*h,((p[i]+p[i+2])/2+1)*h,((p[i+1]+p[i+3])/2+1)*h);if(p.length>3)g.lineTo((p[p.length-2]+1)*h,(p[p.length-1]+1)*h);g.stroke()}
+ const d=g.getImageData(0,0,n,n).data;for(let i=0;i<v.length;i++){const m=d[i*4+3]/255;if(m)v[i]=mix(v[i],v[i]>.5?0:1,m)}}
+const NIB=.045,DOT=.2; // a line's width, and how wide a dot gets when the pen is held still
+const copyPour=s=>({...s,blobs:s.blobs.map(b=>b.slice()),dust:s.dust.map(d=>d.slice()),lines:s.lines.map(l=>({p:l.p.slice(),w:l.w})),layer:s.layer.slice(),last:null,seed:null,pull:false});
 const dotAt=(f,x,y)=>{const i=(x+1)*f.n/2|0,j=(y+1)*f.n/2|0;return i<0||j<0||i>=f.n||j>=f.n?0:f.v[j*f.n+i]};
 // for saving: two dots per letter, 7 shades and cocoa
 const ABC='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';

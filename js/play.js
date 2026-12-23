@@ -6,8 +6,9 @@ const cv=$('c'),ctx=cv.getContext('2d'),nav=$('nav'),sheet=$('sheet');
 let img,buf,k=2,mode='home',cur=null,D=newDrink(),pop=null,love=0,doneAt=0,starsShown=0,tick=0;
 const strokeLine=(...a)=>line(...a);
 const TOUCH={on:false,x:0,y:0,sx:0,sy:0,vx:0,vy:0,grab:null,id:null};
-const drinkOf=o=>DRINKS.find(d=>d.id==o.id)||DRINKS[0];
-const stepsFor=d=>['grind','tamp',d.syrup&&'syrup','shot',d.ice&&'ice',d.hot&&'steam','fill',d.whip&&'whip',d.top&&'top',d.art&&'art'].filter(Boolean);
+// o.r = the recipe itself, for drinks the player came up with
+const drinkOf=o=>o.r||DRINKS.find(d=>d.id==o.id)||save.own.find(d=>d.id==o.id)||DRINKS[0];
+const stepsFor=d=>['grind','tamp',d.syrup&&'syrup','shot',d.ice&&'ice',d.hot&&d.fill!='WATER'&&'steam','fill',d.whip&&'whip',d.top&&'top',d.art&&'art'].filter(Boolean);
 const hit=(x,y,X,Y,r)=>Math.hypot(x-X,y-Y)<r;
 const go=(a,b,k)=>a+(b-a)*k;
 const hum=(k,on)=>on?Sound.start(k):Sound.stop(k);
@@ -18,7 +19,8 @@ const spotBench=()=>{const t=G.tall,z=t?1:.8,cx=Math.round(W*(t?.56:.62)),y=t?Ma
 const spotSyrup=()=>{const t=G.tall,z=t?1.3:1.1,m=t?W*.58:W*.68,gap=t?Math.min(58,W*.3):46,b=t?Math.round(Math.min(H*.76,H-72)):H-40;return{z,b,xs:[-1,0,1].map(i=>Math.round(m+i*gap)),nz:-12*z,h:(60*z-13)*(D.hot?1.15:1)}};
 const spotShot=()=>{const t=G.tall,z=t?1:.78,cx=Math.round(W*(t?.55:.62)),b=t?Math.round(Math.min(H*.79,H-76)):H-38,h=t?Math.min(H*.28,116,Math.max(66,b-126)):Math.min(H*.38,b-110*z-2),top=b-(D.hot?h*.62:h);return{z,cx,b,h,hb:Math.round(top-12*z),rest:t?[Math.max(26,cx-72),b-16]:[cx+66,b-14]}};
 const spotSteam=()=>{const t=G.tall,q=t?2.5:2,cx=Math.round(W*(t?.52:.62)),b=t?Math.round(Math.min(H*.78,H-86)):H-38;return{q,cx,b,top:b-26*q,tip:b-32*q}};
-const spotMug=()=>{const t=G.tall,b=t?Math.round(Math.min(H*.78,H-74)):H-36,h=t?W*.78:H*.55,x=Math.round(W*(t?.5:.6))-8;return{x,b,h,R:h*.62*.56,top:b-h*.62}};
+// where the cup stands for cream and sprinkles: a mug, or the glass for iced drinks
+const spotMug=()=>{if(!D.hot){const t=G.tall,b=t?Math.round(Math.min(H*.78,H-74)):H-36,h=Math.round(t?Math.min(H*.34,W*.78):H*.37);return{x:Math.round(W*(t?.5:.6)),b,h,R:h*.28,top:b-h}}const t=G.tall,b=t?Math.round(Math.min(H*.78,H-74)):H-36,h=t?W*.78:H*.55,x=Math.round(W*(t?.5:.6))-8;return{x,b,h,R:h*.62*.56,top:b-h*.62}};
 const cupRim=()=>{const h=D.hot?78*.62:G.ch;return{x:G.cup,top:G.base-h,R:D.hot?h*.56:h*.28}};
 
 /* ---------- the steps. zone = the perfect range, soft = how quickly points fall off outside it ---------- */
@@ -102,7 +104,7 @@ const STEPS={
   auto(){},autoUp(){if(D.milk>.02)judge()},hint(g,t){const r=cupRim(),e=sm(t*1.5);return[mix(G.jug[0]+14,r.x+16,e),mix(G.jug[1]-10,r.top-14,sm(e*1.6))]},
   pose:()=>roomCup({line:true}),back(g,x){shadow(G.cup+2+x,G.base+2,27,5);if(g.y>G.jug[1]-34)shadow(G.jug[0]+14+x,G.jug[1],17,4)},
   front(g,x,y,r){if(g.f>.02&&r){obj=++uid;const m=D.fill=='WATER'?ID.sky:ID.cream,w=1+Math.round(g.f*3);for(let j=g.y+3;j<r.sy+2;j++)rect(g.x+x+1+(still?0:Math.round(Math.sin(j*.22-clock*14)*.45)),j,w,1,m,a=>a==0?1:a==1?.92:.7);for(let i=0;i<g.f*7;i++)put(g.x+x+2+(hash(i,tick)-.5)*13,r.sy-hash(i,tick+3)*5,m,.95);obj=0}jug(g.x+x,g.y+y,g.a*1.08)}},
- whip:{view:'near',row:()=>'WHIPPED CREAM',how:()=>'MOVE IN CIRCLES OVER THE MUG TO SWIRL THE CREAM',max:1.3,zone:[.72,1],soft:.7,now:'LOOKS GREAT! LET GO',over:'THAT IS A LOT OF CREAM.',low:'IT COULD USE A TALLER SWIRL.',high:'THAT IS A LOT OF WHIPPED CREAM!',
+ whip:{view:'near',row:()=>'WHIPPED CREAM',how:()=>'MOVE IN CIRCLES OVER THE '+(D.hot?'MUG':'GLASS')+' TO SWIRL THE CREAM',max:1.3,zone:[.72,1],soft:.7,now:'LOOKS GREAT! LET GO',over:'THAT IS A LOT OF CREAM.',low:'IT COULD USE A TALLER SWIRL.',high:'THAT IS A LOT OF WHIPPED CREAM!',
   start(){const p=spotMug();return{x:p.x+18,y:p.top-26,f:0}},down(g,x,y){return y<spotMug().b&&'can'},move(g,x,y){const p=spotMug(),d=Math.hypot(x-TOUCH.px,y-TOUCH.py);if(Math.abs(x-p.x)<p.R+12&&d>.3){D.whip=Math.min(this.max,D.whip+Math.min(d,14)*.0017);set(D.whip);g.f=.14}},up(){if(D.whip>.03)judge()},
   tick(g,dt){const p=spotMug(),pile=p.top-D.whip*p.R*1.05-6;g.f=Math.max(0,g.f-dt);hum('whip',g.f>0);const on=TOUCH.grab=='can';g.x=go(g.x,on?clamp(TOUCH.x,p.x-p.R,p.x+p.R):auto?p.x+Math.cos(clock*7)*p.R*.5:p.x+18,Math.min(1,dt*16));g.y=go(g.y,on||auto?pile:pile-14,Math.min(1,dt*12))},
   auto(g,dt){D.whip=Math.min(this.max,D.whip+dt*.3);set(D.whip);g.f=.14},autoUp(){judge()},hint(g,t){const p=spotMug();return[p.x+Math.cos(t*12.56)*18,p.top-24+Math.sin(t*12.56)*9]},
@@ -111,7 +113,7 @@ const STEPS={
  top:{view:'near',count:1,row:o=>drinkOf(o).top+' X3',how:o=>'SHAKE THE '+drinkOf(o).top+' UP AND DOWN 3 TIMES',want:()=>3,now:'THAT IS ENOUGH',over:'TOO MANY SHAKES.',low:'A FEW MORE SHAKES NEXT TIME.',high:'THAT WAS PLENTY OF TOPPING.',
   start(){const p=spotMug();return{x:p.x+16,y:0,off:0,dn:0,sh:-9}},rest(){const p=spotMug();return p.top-D.whip*p.R*1.05-24},
   down(g,x,y){g.dn=0;return y<spotMug().b&&'shaker'},move(g,x,y){const d=y-TOUCH.py;if(d>0)g.dn+=d;else if(d<-.4){if(g.dn>7)this.shake(g);g.dn=0}},up(g){if(g.dn>7)this.shake(g);g.dn=0},
-  shake(g){if(val()>=6)return;const p=spotMug();if(Math.abs(g.x-p.x)>p.R+4){say_('OVER THE MUG!');return}D.dust=val()+1;set(D.dust);g.sh=clock;g.shx=g.x;Sound.shake();count()},
+  shake(g){if(val()>=6)return;const p=spotMug();if(Math.abs(g.x-p.x)>p.R+4){say_('OVER THE '+(D.hot?'MUG!':'GLASS!'));return}D.dust=val()+1;set(D.dust);g.sh=clock;g.shx=g.x;Sound.shake();count()},
   tick(g,dt){const p=spotMug(),on=TOUCH.grab=='shaker';g.x=go(g.x,on?TOUCH.x:p.x+16,Math.min(1,dt*18));g.off=go(g.off,on?clamp(TOUCH.y-TOUCH.sy,-34,12):0,Math.min(1,dt*20))},
   auto(g,dt){g.t=(g.t||0)+dt;g.x=spotMug().x;if(g.t>.4&&val()<3){g.t=0;this.shake(g)}},hint(g,t){const p=spotMug();return[p.x+16,this.rest()-14+Math.sin(t*18.8)*9]},
   pose(){const p=spotMug();return{x:p.x,b:p.b,h:p.h}},back(g,x){const p=spotMug();shadow(p.x+4+x,p.b+3,Math.round(p.h*.3),6)},
@@ -120,8 +122,8 @@ const STEPS={
 const spotArt=()=>{const t=G.tall,room=t?[H>320?88:50,H-Math.ceil((Math.min(innerWidth,innerHeight)>600?82:66)/unit)-50]:[12,H-8],R=Math.round(t?Math.min(W*.41,(room[1]-room[0])/2.3):Math.min(H*.4,(W-104)*.36)),x=Math.round(t?W*.47:Math.max(W*.6,100+R)),y=Math.round(t?(room[0]+room[1])/2-R*.1:H*.47),h=R/.56/.62;return{x,y,R,h,b:Math.round(y+h*.62*.46)}};
 const artShape=()=>{const p=spotArt();return mugShape(p.x,p.b,Math.round(p.h)*.62,level(D),1)};
 STEPS.art={view:'near',tilt:1,row:o=>o.a=='free'?'FREE POUR':'POUR A '+artOf(o.a).name,get now(){return'THAT IS BEAUTIFUL!'},get under(){return cur.art?cur.art.tip:''},get over(){return this.under},
- how(o,g){const a=artOf(o.a);if(a.free)return g.s.used>=JUG?'THE JUG IS EMPTY':g.s.blobs.length?'TAP TO POUR MORE. A SLOW POUR SPREADS, A QUICK ONE DRAWS':'TAP THE COFFEE AND DRAW ANYTHING YOU LIKE';const n=movesOf(a),m=this.stage(g,a);if(m>=n-1)return TOUCH.grab?'NOW SWIPE STRAIGHT DOWN TO FINISH':'SWIPE STRAIGHT DOWN TO FINISH';if(a.wiggle)return m?'KEEP WIGGLING, AND MOVE UP SLOWLY':'HOLD AND WIGGLE SIDE TO SIDE, MOVING UP';return a.pours.length==1?'TAP AND HOLD ANYWHERE TO FILL THE RING':g.wait?'FULL! LIFT, THEN TAP AGAIN':m?'TAP AND HOLD TO FILL THE NEXT RING':'TAP AND HOLD ANYWHERE TO FILL THE RING'},
- start(){const p=spotArt(),s=newPour();s.dust=dustSpots(D.dust);return{s,x:p.x+p.R*.72,y:p.y+p.R*.45,a:0,f:0,n:0,got:0,wait:0,off:[0,0],over:0,trail:[],path:[],m0:D.milk,done:-9,dir:0,ex:0,rev:0,end:0}},
+ how(o,g){const a=artOf(o.a);if(a.free&&g.tool=='pen')return'DRAG TO DRAW A FINE LINE. HOLD STILL FOR A DOT';if(a.free)return g.s.used>=JUG?'THE JUG IS EMPTY. TRY THE PEN':g.s.blobs.length?'TAP TO POUR MORE. A SLOW POUR SPREADS, A QUICK ONE DRAWS':'TAP THE COFFEE AND DRAW ANYTHING YOU LIKE';const n=movesOf(a),m=this.stage(g,a);if(m>=n-1)return TOUCH.grab?'NOW SWIPE STRAIGHT DOWN TO FINISH':'SWIPE STRAIGHT DOWN TO FINISH';if(a.wiggle)return m?'KEEP WIGGLING, AND MOVE UP SLOWLY':'HOLD AND WIGGLE SIDE TO SIDE, MOVING UP';return a.pours.length==1?'TAP AND HOLD ANYWHERE TO FILL THE RING':g.wait?'FULL! LIFT, THEN TAP AGAIN':m?'TAP AND HOLD TO FILL THE NEXT RING':'TAP AND HOLD ANYWHERE TO FILL THE RING'},
+ start(){const p=spotArt(),s=newPour();s.dust=dustSpots(D.dust);return{s,x:p.x+p.R*.72,y:p.y+p.R*.45,a:0,f:0,n:0,got:0,wait:0,off:[0,0],over:0,tool:'jug',past:[],now:null,rev:0,trail:[],path:[],m0:D.milk,done:-9,dir:0,ex:0,rev:0,end:0}},
  stage:(g,a)=>Math.min(g.n,movesOf(a)-1),
  to(x,y){const q=artShape();return[(x-q.cx)/q.rx,(y-7-q.y0)/q.rs]},
  top:a=>a.wiggle?a.wiggle[1]:a.pours[a.pours.length-1][1]-a.pours[a.pours.length-1][2]*.95,
@@ -129,10 +131,19 @@ STEPS.art={view:'near',tilt:1,row:o=>o.a=='free'?'FREE POUR':'POUR A '+artOf(o.a
  mark(g,a){const m=this.stage(g,a);return m>=movesOf(a)-1?[0,this.top(a)]:a.wiggle?(g.trail.length?g.trail[g.trail.length-1]:zigzag(a,0)):a.pours[m]},
  at(u,v){const q=artShape();return[q.cx+u*q.rx,q.y0+v*q.rs]},
  // a tap anywhere starts the milk where the next move begins, and from there it follows the finger
- down(g,x,y){if(cur.locked)return;const p=this.to(x,y),a=artOf(cur.o.a);if(a.free&&g.s.used>=JUG)return;const last=!a.free&&this.stage(g,a)>=movesOf(a)-1;g.trail=[];g.path=[p];g.wait=0;g.over=0;this.begin(g,p,a.free?(Math.hypot(...p)<.95?p:[0,0]):this.mark(g,a),last);const[X,Y]=this.at(...g.from);g.x=X+3;g.y=Y-20;g.a=.5;return'pour'},
+ down(g,x,y){if(cur.locked)return;const p=this.to(x,y),a=artOf(cur.o.a);if(a.free){const[jx,jy]=this.rest(),[nx,ny]=this.stand(),out=Math.hypot(...p)>1,pick=!out?'':Math.abs(x-nx)<15&&y>ny-42&&y<ny+16?'pen':g.tool=='pen'&&x>jx-4&&x<jx+42&&y>jy-6&&y<jy+54?'jug':'';if(pick){this.swap(g,pick);return}
+   if(g.tool=='pen'){if(out)return;g.s.lines.push({p,w:NIB});g.still=1;g.rev++;[g.nx,g.ny]=[x,y-7];return'pen'}if(g.s.used>=JUG)return}const last=!a.free&&this.stage(g,a)>=movesOf(a)-1;g.trail=[];g.path=[p];g.wait=0;g.over=0;this.begin(g,p,a.free?(Math.hypot(...p)<.95?p:[0,0]):this.mark(g,a),last);const[X,Y]=this.at(...g.from);g.x=X+3;g.y=Y-20;g.a=.5;return'pour'},
  begin(g,p,at,swipe){liftJug(g.s);const a=artOf(cur.o.a);if(!a.free&&!a.wiggle)g.s.at=g.n+1; // topping up a ring stays one layer
   g.s.pull=swipe;g.from=[...at];g.off=[at[0]-p[0],at[1]-p[1]]},
- move(g,x,y){g.path.push(this.to(x,y))},
+ move(g,x,y,w){if(w=='pen'){const l=g.s.lines[g.s.lines.length-1].p,p=this.to(x,y),r=Math.hypot(...p),n=l.length;if(r>.93){p[0]*=.93/r;p[1]*=.93/r}if(Math.hypot(p[0]-l[n-2],p[1]-l[n-1])>(g.still?.05:.03)){if(g.still)g.s.lines[g.s.lines.length-1].w=NIB;g.still=0;l.push(...p);g.rev++}return}g.path.push(this.to(x,y))},
+ // the two tools stand either side of the cup in a free pour. Tapping one picks it up
+ rest:()=>{const p=spotArt();return[p.x+p.R*.72,p.y+p.R*.45]},
+ stand:()=>{const p=spotArt();return G.tall?[Math.max(12,p.x-p.R*.93),p.y+p.R*1.16]:[p.x-p.R-9,p.y+p.R*.72]},
+ swap(g,t){g.tool=t;Sound.tap();fresh();announce(t+'. '+advice())},
+ // every lift is one step that UNDO can take back
+ note(g){g.past.push(g.now||{s:{...newPour(),dust:dustSpots(D.dust)},m:g.m0});if(g.past.length>12)g.past.shift();g.now={s:copyPour(g.s),m:D.milk};if(g.past.length==1)buttons()},
+ undo(g){const q=g.past.pop();if(!q)return;g.now=q;g.s=copyPour(q.s);D.milk=q.m;g.rev++;artField=null;this.keepArt(g);Sound.tap();fresh();if(!g.past.length)buttons()},
+ keepArt(g){const any=g.s.blobs.length||g.s.lines.length;set(any?1:0);cur.art=any?{score:100,tip:''}:null;D.art=any?packArt(develop(g.s,128)):''},
  // where the milk really goes. While a ring fills it stays inside the ring, so a wandering finger can't draw a stray line
  steer(g,p){const a=artOf(cur.o.a);if(a.free)return g.s.used<JUG?[p[0]+g.off[0],p[1]+g.off[1]]:null;const last=this.stage(g,a)>=movesOf(a)-1;let u=p[0]+g.off[0],v=p[1]+g.off[1];if(g.wait){if(!last)return null;g.low=Math.min(g.low,v);if(v-g.low<.07)return null;g.wait=0;g.trail=[];this.begin(g,p,[0,this.top(a)],true);return g.from}
   if(!a.wiggle&&!last){const du=u-g.from[0],dv=v-g.from[1],d=Math.hypot(du,dv);if(d>.12)return[g.from[0]+du/d*.12,g.from[1]+dv/d*.12]}return[u,v]},
@@ -144,24 +155,26 @@ STEPS.art={view:'near',tilt:1,row:o=>o.a=='free'?'FREE POUR':'POUR A '+artOf(o.a
  full(g,v){g.wait=1;g.low=g.raw?g.raw[1]+g.off[1]:v},
  step(g){g.n++;Sound.star(Math.min(4,g.n-1));fresh()},
  swiped(g){const t=g.trail;let best=0;for(let i=0;i<t.length;i++)for(let j=i+1;j<t.length;j++){const y=t[j][1]-t[i][1];if(y>best&&Math.abs(t[j][0]-t[i][0])<y*.4)best=y}return best>.62&&t[t.length-1][1]>.35},
- up(g){this.flow(g,1/30);const a=artOf(cur.o.a),s=g.s;liftJug(s);if(cur.locked)return;if(g.wait)g.wait=0;if(a.free){if(s.blobs.length){set(1);cur.art={score:100,tip:''};D.art=packArt(develop(s,96))}return}const swipe=this.swiped(g);cur.art=judgeArt(s,a,swipe);if(s.blobs.length){set(1);D.art=packArt(develop(s,96))}if(swipe){if(s.sum<.05){say_('POUR SOME MILK FIRST');g.trail=[];return}this.finish(g)}},
+ up(g,w){if(w=='pen'){this.keepArt(g);this.note(g);return}this.flow(g,1/30);const a=artOf(cur.o.a),s=g.s;liftJug(s);if(cur.locked)return;if(g.wait)g.wait=0;if(a.free){this.keepArt(g);this.note(g);return}const swipe=this.swiped(g);cur.art=judgeArt(s,a,swipe);if(s.blobs.length){set(1);D.art=packArt(develop(s,96))}if(swipe){if(s.sum<.05){say_('POUR SOME MILK FIRST');g.trail=[];return}this.finish(g)}},
  finish(g){cur.locked=true;TOUCH.grab=null;auto=false;g.done=clock;g.n=movesOf(artOf(cur.o.a));D.milk=Math.max(D.milk,.84);hum('pour',false);const p=cur.art.score;react(p>=80?'happy':'',2.4);say_(p>=99?'PERFECT!':p>=80?'LOVELY!':p>=60?'NICE TRY!':'GETTING THERE!');Sound.art(p>=80);announce(advice());cur.ready=p>=99?clock+2.6:0;buttons()},
  flow(g,dt){const q=g.path;g.path=q.length?[]:g.path;const at=q.length?q:g.raw?[g.raw]:[];if(g.over){g.f=0;return}for(const p of at){g.raw=p;const w=this.steer(g,p);if(!w){g.f=0;liftJug(g.s);continue}const[u,v]=w;const r=Math.hypot(u,v);g.pos=[u,v];g.f=1;if(r<1.05){this.milk(g,u,v,dt/at.length);continue}
   // over the rim ends this pour. Coming back in would draw a line from the side, so the next one needs a new tap
   g.over=1;g.f=0;liftJug(g.s);if(v>.7&&this.swiped(g)&&g.s.sum>.05)this.up(g);return}},
- tick(g,dt){const on=TOUCH.grab=='pour',p=spotArt();if(!on&&!auto){g.pos=g.raw=null;g.f=0}if(on)this.flow(g,dt);hum('pour',g.f>0);if(g.f)Sound.bend('pour',700+g.s.sum*1500+Math.min(g.s.speed,4)*160);
+ tick(g,dt){const on=TOUCH.grab=='pour',p=spotArt();if(!on&&!auto){g.pos=g.raw=null;g.f=0}if(on)this.flow(g,dt);if(TOUCH.grab=='pen'){const l=g.s.lines[g.s.lines.length-1];if(g.still&&l.w<DOT){l.w=Math.min(DOT,l.w+dt*.16);g.rev++}const k=Math.min(1,dt*40);g.nx=go(g.nx,TOUCH.x,k);g.ny=go(g.ny,TOUCH.y-7,k)}hum('pour',g.f>0);if(g.f)Sound.bend('pour',700+g.s.sum*1500+Math.min(g.s.speed,4)*160);
   const live=(on||auto)&&g.pos&&!g.over&&!cur.locked,[x,y]=live?this.at(...g.pos):[p.x+p.R*.72,p.y+p.R*(cur.locked?.9:.45)],k=Math.min(1,dt*(live?30:7));g.x=go(g.x,x,k);g.y=go(g.y,y-(live?7:0),k);g.a=go(g.a,live?.95:0,Math.min(1,dt*14))},
  auto(g,dt){const a=artOf(cur.o.a);if(a.free&&(g.s.used>=JUG||g.t>13)){g.f=0;return}g.t=(g.t||0)+dt;const q=ideal(a,g.t);if(q===null){this.up(g);return}if(q){if(q[2]&&!g.s.pull){liftJug(g.s);g.s.pull=true;g.trail=[]}g.pos=[q[0],q[1]];g.f=1;this.milk(g,q[0],q[1],dt)}else{g.f=0;g.wait=0;liftJug(g.s)}},
  autoUp(g){g.f=0;liftJug(g.s);if(artOf(cur.o.a).free)return this.up(g);if(g.s.blobs.length&&!cur.locked){set(1);cur.art=judgeArt(g.s,artOf(cur.o.a),false);D.art=packArt(develop(g.s,96))}},
  score:()=>cur.art?cur.art.score:15,tip:()=>cur.art?cur.art.tip:'POUR A PICTURE BEFORE THE CUP GOES OUT.',
- hint(g,t){const a=artOf(cur.o.a),m=this.stage(g,a),e=sm(t*1.5);let q;if(a.free){if(g.s.blobs.length)return null;q=[Math.cos(t*6.28)*.35,Math.sin(t*6.28)*.35]}else if(m>=movesOf(a)-1){q=[0,mix(this.top(a),.8,sm(t*1.8))]}else if(a.wiggle)q=zigzag(a,t);else q=a.pours[m];const[x,y]=this.at(q[0],q[1]);return[x,y+7]},
- pose(g){const p=spotArt(),s=g.s;if(g.seen!=s.sum+s.blobs.length||!artField){artField=develop(s,160);g.seen=s.sum+s.blobs.length}return{x:p.x,b:p.b,h:p.h,o:{tilt:1,field:artField,ripple:g.f&&!still?[...g.pos,1]:null,gloss:still?-1:(clock-g.done-.25)/.9<1?(clock-g.done-.25)/.9:-1}}},
+ hint(g,t){const a=artOf(cur.o.a),m=this.stage(g,a),e=sm(t*1.5);let q;if(a.free){if(g.s.blobs.length||g.s.lines.length)return null;q=[Math.cos(t*6.28)*.35,Math.sin(t*6.28)*.35]}else if(m>=movesOf(a)-1){q=[0,mix(this.top(a),.8,sm(t*1.8))]}else if(a.wiggle)q=zigzag(a,t);else q=a.pours[m];const[x,y]=this.at(q[0],q[1]);return[x,y+7]},
+ pose(g){const p=spotArt(),s=g.s;const seen=s.sum+s.blobs.length+g.rev*1e3;if(g.seen!=seen||!artField){artField=develop(s,160);g.seen=seen}return{x:p.x,b:p.b,h:p.h,o:{tilt:1,field:artField,ripple:g.f&&!still?[...g.pos,1]:null,gloss:still?-1:(clock-g.done-.25)/.9<1?(clock-g.done-.25)/.9:-1}}},
  back(g,x){const p=spotArt();shadow(p.x+x+p.R*.12,p.b+p.R*.38,Math.round(p.R*.98),Math.round(p.R*.4))},
  front(g,x,y,r){const a=artOf(cur?cur.o.a:'heart'),p=spotArt(),m=this.stage(g,a);
   if(r&&cur&&!cur.locked&&g.done<0&&adviceKind()=='go')this.guide(g,a,m);
   if(g.done>0&&r){const s=clock-g.done;if(!still&&cur.art.score>=80&&s<2.6)for(let i=0;i<7;i++){const t=(s-.2-i*.11)/1.5;if(t>0&&t<1)art(ART.heart,p.x-3+(hash(i,31)-.5)*p.R*1.7+Math.sin(t*6+i)*3,p.y-p.R*.1-t*p.R*(.7+hash(i,32)*.5),ID.pink,.5+t*.4)}if(cur.art.score>=99&&s>.2)sparkle(p.x,p.y,p.R*1.02)}
   const X=g.x+x,Y=g.y+y;if(g.f&&r){const[tx,ty]=this.at(...g.pos),w=g.s.speed>1.5?2:3;obj=++uid;for(let j=Math.round(Y)+2;j<=ty;j++)rect(mix(X,tx,clamp((j-Y)/Math.max(1,ty-Y)))-1,j,w,1,ID.cream,i=>i==0?.96:.84);obj=0}
-  if(!g.f&&!G.tall||!g.f)shadow(X+22,Y+40,20,5);jug(Math.round(X),Math.round(Y),g.a,1.25)},
+  if(!g.f)shadow(X+22,Y+40,20,5);jug(Math.round(X),Math.round(Y),g.a,1.25);
+  if(cur&&a.free){const[nx,ny]=this.stand(),held=TOUCH.grab=='pen',[jx,jy]=this.rest();if(!held)shadow(nx+x+3,ny+y+1,7,2);pen(held?g.nx:nx+x,held?g.ny:ny+y,held?1:-1);
+   if(!held&&TOUCH.grab!='pour'&&!auto)for(const[t,X,Y]of[['pen',nx+2,ny+5],['jug',jx+20,jy+36]])toolTag(X+x,Y+y,t.toUpperCase(),g.tool==t)}},
  // dotted rings and lines on the coffee that show where the milk goes next
  guide(g,a,m){if(a.free)return;const dot=(u,v,i)=>{const[x,y]=this.at(u,v),on=still||((i-Math.floor(clock*7))%6+6)%6<3;if(on){put(x,y,ID.glow,.72);put(x+1,y,ID.glow,.72);put(x,y+1,ID.glow,.35);put(x+1,y+1,ID.glow,.35)}};
   if(m>=movesOf(a)-1){const t=this.top(a);for(let i=0;i<22;i++)dot(0,mix(t,.8,i/21),i);const[x,y]=this.at(0,.84);for(let i=0;i<5;i++)rect(x-4+i,y+i,10-i*2,1,ID.glow,.72)}
@@ -169,6 +182,10 @@ STEPS.art={view:'near',tilt:1,row:o=>o.a=='free'?'FREE POUR':'POUR A '+artOf(o.a
   else{const[x,y,r]=a.pours[m];for(let i=0;i<36;i++)dot(x+Math.cos(i/36*6.2832)*r,y+Math.sin(i/36*6.2832)*r,i)}},
  // one block per move, so it is clear how much is left
  meter(g,x,y,w){const a=artOf(cur.o.a);if(a.free){const k=clamp(1-g.s.used/JUG);rect(x,y,w,9,ID.ui,.03);rect(x+1,y+1,w-2,7,ID.ui,.55);rect(x+1,y+1,Math.round((w-2)*k),7,ID.ui,.98);say('MILK',x+4,y+2,ID.ui,.12);return}const n=movesOf(a),bw=Math.floor((w+2)/n);for(let i=0;i<n;i++){const X=x+i*bw,k=i<g.n?1:i==g.n&&!a.wiggle&&i<n-1?clamp(g.got/(a.pours[i][2]**2*.92)):0;rect(X,y,bw-2,9,ID.ui,.03);rect(X+1,y+1,bw-4,7,ID.ui,.55);rect(X+1,y+1,Math.round((bw-4)*k),7,k>=1?ID.glow:ID.ui,k>=1?.6:.42);if(i==n-1){const c=X+(bw>>1)-1;for(let j=0;j<3;j++)rect(c-2+j,y+3+j,5-j*2,1,ID.ui,.05)}}}};
+// a steel point on a wooden handle, drawn from its tip. lean = which way the handle goes
+function pen(x,y,lean){thing(()=>{for(let i=0;i<36;i++){const X=x+lean*i*(lean>0?.62:.16),w=i<3?1:i<8?3:i<11?5:6;for(let a=0;a<w;a++)put(X-(w>>1)+a,y-i,i<8?ID.steel:i<11?ID.pink:ID.gold,.95-a*.09)}},0,x-26,x+32);put(x,y,ID.steel,.95)}
+const toolTag=(x,y,t,on)=>{const w=wide(t)+6;x=Math.round(clamp(x-w/2,1,W-w-1));y=Math.round(y);obj=++uid;rect(x,y,w,9,ID.ui,(i,j)=>i==0||j==0||i==w-1||j==8?.05:on?.4:.72);say(t,x+3,y+2,ID.ui,on?.98:.12);obj=0};
+cv.addEventListener('keydown',e=>{if(e.key.toLowerCase()=='p'&&mode=='step'&&key()=='art'&&cur.o.a=='free'&&!TOUCH.grab)STEPS.art.swap(cur.g,cur.g.tool=='pen'?'jug':'pen')});
 let artField=null;
 // while pouring, the counter and the mug never change, so they are drawn once and kept. Only the coffee is drawn again each frame
 let shell=null;
@@ -205,6 +222,7 @@ cv.addEventListener('pointerdown',e=>{Sound.wake();const[x,y]=spot(e);if(!sheet.
  const pet=()=>{love=1;if(Math.random()<.4)Sound.meow();Sound.start('purr');clearTimeout(cv.purr);cv.purr=setTimeout(()=>Sound.stop('purr',.8),2600);announce('Wybie purrs');petCount()};
  if(mode!='home'&&!(mode=='step'&&st().view=='room')){if(wyb.up>.5&&Math.abs(x-peekX())<16&&Math.abs(y-peekY()+9)<16)pet();return}if(mode=='home'&&!wyb.m&&Visit.onSign(x,y)){Sound.tap();Visit.open();return}const[sx,sy]=wybSpot();if(x>sx-28&&x<sx+30&&y>sy-46&&y<sy+6){if(!wyb.m)pet();return}
  if(Math.hypot(x-G.lx,y-G.ly+4)<20){lampOn=!lampOn;Sound.tap();return}
+ if(mode=='home'&&onBoard(x,y)){Sound.tap();showSpecial();return}
  const[wx,wy,ww,wh]=G.win;if(mode=='home'&&x>wx-4&&x<wx+ww+4&&y>wy-4&&y<wy+wh){if(y<wy+27&&hungPics().length)showBook('PICTURES');else showCafe('OUTSIDE')}});
 cv.addEventListener('pointermove',e=>{if(!TOUCH.on||e.pointerId!=TOUCH.id)return;for(const q of(e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e])){const[x,y]=spot(q),dt=Math.max(1,q.timeStamp-TOUCH.t)/1000;TOUCH.vx=go(TOUCH.vx,(x-TOUCH.x)/dt,.35);TOUCH.vy=go(TOUCH.vy,(y-TOUCH.y)/dt,.35);TOUCH.t=q.timeStamp;TOUCH.px=TOUCH.x;TOUCH.py=TOUCH.y;TOUCH.x=x;TOUCH.y=y;if(mode=='visit')Visit.move(x,y);if(TOUCH.grab&&mode=='step'&&!trip){cur.touch=clock;st().move(cur.g,x,y,TOUCH.grab)}}});
 const lift=e=>{if(!TOUCH.on||e.pointerId!=TOUCH.id)return;const g=TOUCH.grab;if(e.timeStamp-TOUCH.t>90)TOUCH.vx=TOUCH.vy=0;TOUCH.on=false;TOUCH.grab=null;if(mode=='visit')Visit.up();if(g&&mode=='step'){cur.touch=clock;st().up(cur.g,g)}};
@@ -239,7 +257,7 @@ const drawCup=(p,d,x=0,y=0)=>vessel(p.x+x,p.b+y,p.h,d,p.o||{});
 const drawFilter=(f,x=0,y=0)=>basket(f[0]+x,f[1]+y,spotBench().z,f[2],f[3]);
 function scenery(n,g,x,y,cup,d=D){ // one step or place, shifted by x and y. cup=false when the cup is being carried
  if(n=='visit')return;
- if(n=='home'){shadow(G.jug[0]+14+x,G.jug[1],17,4);jug(G.jug[0]-1+x,G.jug[1]-26+y,0);shadow(G.cup+2+x,G.base+2,27,5);if(cup)drawCup(poseOf(n),d,x,y);return}
+ if(n=='home'){board(-Math.abs(x));shadow(G.jug[0]+14+x,G.jug[1],17,4);jug(G.jug[0]-1+x,G.jug[1]-26+y,0);shadow(G.cup+2+x,G.base+2,27,5);if(cup)drawCup(poseOf(n),d,x,y);return}
  if(n=='done'){const p=donePose();shadow(p.x+4+x,p.b+3,Math.round(p.h*.28),6);if(cup)drawCup(p,d,x,y);return}
  const s=STEPS[n],f=filterOf(n,g);s.back(g,x,y);if(f&&cup!='nofilter')drawFilter(f,x,y);let r=null;if(s.pose&&cup)r=drawCup(s.pose(g),d,x,y);s.front&&s.front(g,x,y,r)}
 function drawTrip(){const{from,to,g:g0,t,D:old}=trip,e=ease(clamp(t/trip.dur)),a=viewOf(from),b=viewOf(to),g1=cur?.g;camY=a=='near'&&b=='near'?Math.round(mix(trip.y,lineOf(to),e)):b=='near'?lineOf(to):trip.y;
@@ -252,7 +270,7 @@ function drawTrip(){const{from,to,g:g0,t,D:old}=trip,e=ease(clamp(t/trip.dur)),a
  prop(to,g1,come,!carry);
  if(carry){const o=e<.5?pa.o:pb.o,p={x:mix(pa.x,pb.x,e),b:mix(pa.b,pb.b,e)-Math.sin(e*3.14)*12,h:mix(pa.h,pb.h,e),o:{...o,line:false,tilt:mix(pa.o?.tilt||0,pb.o?.tilt||0,e),field:null,straw:to=='done'||from=='done'?1.26:0,sink:to=='done'?1-e:0}};shadow(p.x+3,mix(pa.b,pb.b,e)+3,Math.round(p.h*.27),5);drawCup(p,D)}
  if(a=='room'&&b=='room')wybCounter()}
-function prop(n,g,x,cup,d){if(Math.abs(x)>W*1.12)return;if(n=='home'&&!cup){shadow(G.jug[0]+14+x,G.jug[1],17,4);jug(G.jug[0]-1+x,G.jug[1]-26,0);return}if(n=='done'&&!cup)return;
+function prop(n,g,x,cup,d){if(Math.abs(x)>W*1.12)return;if(n=='home'&&!cup){board(-Math.abs(x));shadow(G.jug[0]+14+x,G.jug[1],17,4);jug(G.jug[0]-1+x,G.jug[1]-26,0);return}if(n=='done'&&!cup)return;
  if(!cup&&STEPS[n]){const s=STEPS[n],f=filterOf(n,g);s.back(g,x,0);if(f)drawFilter(f,x,0);if(n=='shot'||n=='steam'||n=='tamp'||n=='fill'||n=='top'||n=='whip'||n=='ice'||n=='art')s.front(g,x,0,null);return}scenery(n,g,x,0,cup,d)}
 
 /* ---------- cards ---------- */
@@ -268,16 +286,16 @@ function hud(n,g,off,box){const s=STEPS[n],o=cur.o,[,ty,tw,th]=box,w=G.tall?Math
  if(pop&&off<.01&&clock-pop.at<2.2){const pw=wide(pop.t)+10,below=!G.tall&&s.tilt,px=G.tall?(W-pw)>>1:below?x:clamp(x+w+6,0,W-pw-4),py=G.tall?y-17-Math.min(3,(clock-pop.at)*12):below?y+h+6:y+2;rect(px,py,pw,13,ID.ui,(i,j)=>j==0||j==12||i==0||i==pw-1?.05:.95);say(pop.t,px+5,py+4,ID.ui,.42)}}
 
 /* ---------- drawing the current moment ---------- */
-function roomLife(){weather();drawString();wybRoom();machineSteam()}
+function roomLife(){weather();decorLife();drawString();wybRoom();machineSteam()}
 // the recap: every step with its number and a tick or a cross, then what to change next time, worst first
 const LABEL=n=>n=='fill'?drinkOf(cur.o).fill:n=='top'?drinkOf(cur.o).top:n=='art'?artOf(cur.o.a).name:n=='whip'?'WHIP':n.toUpperCase();
 function recapRows(){return cur.steps.map((n,i)=>{const q=STEPS[n],v=cur.v[n]??q.from??0;return[LABEL(n),q.score?cur.p[i]+'%':q.unit?Math.round(v)+' '+q.unit:q.want?v+'/'+q.want(cur.o):Math.round(v*100)+'%',cur.p[i]>=99]})}
 let lastPose=null;
 // works out the space the recap needs, so the drink fits under it (portrait) or beside it (landscape)
 function recap(){const t=G.tall,w=t?W-16:Math.max(82,Math.min(142,Math.round(W*.64-H*.6*(D.hot?.44:.32)-16))),cols=t?2:1,rows=recapRows(),name=wrap(drinkOf(cur.o).name,w),y0=(t?12:10)+name.length*8+17,rh=Math.ceil(rows.length/cols)*8,room=t?(H>320?5:3):Math.floor((H-y0-rh-(Math.min(innerWidth,innerHeight)>600?14:12)-(D.art?Math.ceil(56/unit):W>300?0:16))/8);
- const tips=cur.steps.map((n,i)=>[cur.p[i],tipFor(n)]).filter(a=>a[1]).sort((a,b)=>a[0]-b[0]);let ls=[];for(const[,l]of tips){const a=wrap(l,w-10);if(ls.length&&ls.length+a.length>room)break;ls.push(...a)}if(!tips.length)ls=wrap('EVERY STEP WAS SPOT ON.',w-10);
+ const tips=cur.steps.map((n,i)=>[cur.p[i],tipFor(n)]).filter(a=>a[1]).sort((a,b)=>a[0]-b[0]);let ls=[];for(const[,l]of tips){const a=wrap(l,w-10);if(ls.length&&ls.length+a.length>room)break;ls.push(...a)}if(!tips.length)ls=wrap(cur.o.m?moodOf(cur.o).thanks:'EVERY STEP WAS SPOT ON.',w-10);
  return{w,cols,rows,name,y0,rh,ls,h:rh+ls.length*8+12}}
-const donePose=()=>{const t=G.tall;if(!cur||!cur.p)return lastPose||{x:W>>1,b:Math.round(H*.8),h:H*.4,o:{}};const r=recap();if(D.art){const top=r.y0+r.h+(t?23:0),bot=H-(t?40:6),R=t?Math.min(W*.4,(bot-top)/2.3):Math.min((bot-8)/2.3,(W-r.w-20)*.4),y=t?(top+bot)/2-R*.2:8+R*.95;return lastPose={x:Math.round(t?W*.45:r.w+7+(W-r.w-7)*.47),b:Math.round(y+R*.82),h:R/.56/.62,R0:R,o:{tilt:1}}}const b=t?H-60:H-38,h=t?Math.min(H*.46,W*(D.hot?.78:1.15),(b-r.y0-r.h-6)/(D.hot?(D.whip>.02?1.02:.8):1.13)):H*.6;return lastPose={x:Math.round(W*(t?.5:.64)-(D.hot?t?-W*.01:h*.09:0)),b,h,o:{straw:1.26}}};
+const donePose=()=>{const t=G.tall;if(!cur||!cur.p)return lastPose||{x:W>>1,b:Math.round(H*.8),h:H*.4,o:{}};const r=recap();if(D.art){const top=r.y0+r.h+(t?23:0),bot=H-(t?40:6),R=t?Math.min(W*.4,(bot-top)/2.3):Math.min((bot-8)/2.3,(W-r.w-20)*.4),y=t?(top+bot)/2-R*.2:8+R*.95;return lastPose={x:Math.round(t?W*.45:r.w+7+(W-r.w-7)*.47),b:Math.round(y+R*.82),h:R/.56/.62,R0:R,o:{tilt:1}}}const b=t?H-60:H-38,h=t?Math.min(H*.46,W*(D.hot?.78:1.15),(b-r.y0-r.h-6)/(D.hot?(D.whip>.02?1.02:.8):D.whip>.02?1.3:1.13)):H*.6;return lastPose={x:Math.round(W*(t?.5:.64)-(D.hot?t?-W*.01:h*.09:0)),b,h,o:{straw:1.26}}};
 function doneCard(){const t=G.tall,p=donePose(),I=ID,age=clock-doneAt,n=Math.min(cur.stars,Math.floor((age-.5)/.32));while(starsShown<n)Sound.star(starsShown++);if(starsShown>=5&&starsShown==cur.stars)p.R0?sparkle(p.x,p.b-p.R0*.8,p.R0*1.02):sparkle(p.x,p.b-p.h*.5,p.h*.42);
  const r=recap(),drop=Math.round(Math.max(0,.4-age)*90),X=l=>t?(W-wide(l))>>1:10;let y=(t?12:10)-drop;for(const l of r.name){say(l,X(l)+1,y+1,I.wall,.05);say(l,X(l),y,I.ui,.98);y+=8}stars(t?(W>>1)-21:10,y+2,Math.max(0,starsShown),I.glow,.55);
  y=r.y0-drop;const x=t?8:7;card(x,y,r.w,r.h);const per=Math.ceil(r.rows.length/r.cols),cw=(r.w-6)/r.cols,seen=still?99:(age-.35)/.13;
