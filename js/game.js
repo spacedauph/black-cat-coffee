@@ -36,7 +36,7 @@ const box=(cls,...kids)=>{const d=document.createElement('div');d.className=cls;
 const announce=s=>$('live').textContent=s.toLowerCase();
 
 /* ---------- buttons along the bottom: only for choices, never for making the drink ---------- */
-function buttons(){nav.className=mode=='step'||mode=='visit'||mode=='done'&&D.art?'making':'';
+function buttons(){keepHalf();nav.className=mode=='step'||mode=='visit'||mode=='done'&&D.art?'making':'';
  if(mode=='home')return nav.replaceChildren(btn('NEW ORDER',newOrder,{cls:'go',max:roomyNav()?999:50}),btn('FREE POUR',freePour,{max:roomyNav()?999:50}),btn('DRINKS',()=>showBook('DRINKS')),btn('MY CAFE',()=>showCafe('CUPS')));
  if(mode=='visit')return nav.replaceChildren(...Visit.navButtons());
  if(mode=='done')return nav.replaceChildren(btn('DONE',leaveDone,{cls:'go'}),...(D.art&&!cur.hung?[btn('HANG IT UP',()=>{cur.hung=1;hangUp(small(D.art));Sound.art(true);react('happy');announce('Hung across the window');buttons()})]:[]),...(cur.o.m&&!onMenu(cur.o.r)?[btn('KEEP RECIPE',()=>showDesign(cur.o.r),{max:roomyNav()?999:44})]:[]),btn('SHARE',()=>{if(!trip)showCard(D,drinkOf(cur.o).name,cur.stars,Date.now())}));
@@ -46,6 +46,19 @@ function buttons(){nav.className=mode=='step'||mode=='visit'||mode=='done'&&D.ar
 if(started)list.push(btn('NEXT',nextStep,{cls:'go'}));list.push(...undo);if(started&&cur.redo)list.push(btn('REDO',redo));if(!started){if(key()=='art'){const free=cur.o.a=='free';list.push(btn(free?'POUR A '+artOf(cur.asked).name:'FREE POUR',()=>{if(trip)return;cur.asked=cur.asked||cur.o.a;cur.o.a=free?cur.asked:'free';cur.g=st().start();fresh();buttons();announce(advice())}))}}nav.replaceChildren(...list,quitButton())}
 
 const roomyNav=()=>innerWidth>520,small=t=>{const f=readArt(t);return packArt(shrink(f,f.n/2))}; // half size is plenty for keeping
+
+/* ---------- a half-made drink: kept on this device, so closing the game or answering a call never loses it ---------- */
+const HALF='coffee-half',begun=()=>!!(cur.i||touched()||val());
+let half=null;try{half=JSON.parse(localStorage.getItem(HALF))}catch{}
+// runs whenever the buttons change, so also at the start of each step, and when the page is put away
+function keepHalf(){try{if(mode=='step'&&begun())localStorage.setItem(HALF,JSON.stringify({cur,D,clock}));else localStorage.removeItem(HALF)}catch{}}
+const fits=h=>h&&h.cur?.g&&h.D&&h.cur.o&&(h.cur.o.r||DRINKS.some(d=>d.id==h.cur.o.id))&&Array.isArray(h.cur.steps)&&h.cur.steps.every(n=>STEPS[n])&&h.cur.i<h.cur.steps.length&&(!h.cur.steps.includes('syrup')||h.cur.kinds.every(k=>SYRUPS[k]));
+// back to the same step. If a newer version of the game can't read an old drink, it starts at home instead
+function pickUp(h){if(!fits(h))return;try{cur=h.cur;D=newDrink({...h.D,skin:CUPS.find(c=>c.id==h.D.skin?.id)||skin()});clock=Math.max(clock,+h.clock||0);mode='step';refit();cur.touch=clock;cur.shown=touched();buttons();welcome();update(.01);frame()}catch{closeSheet();cur=null;goHome()}}
+// the step waits behind this until she is ready
+const welcome=()=>openSheet('WELCOME BACK',null,'',[box('stack',T(cur.free?'FREE POUR':drinkOf(cur.o).name,{big:1.5,max:sheetW()-50}),box('row',btn('KEEP GOING',()=>closeSheet(),{cls:'go'})))],true);
+function putAway(){if(mode!='step')return;const g=TOUCH.grab;if(auto)autoOff();else if(g){let_go();if(!trip)st().up(cur.g,g)}if(cur.g.run&&!trip&&sheet.hidden){Sound.hush();welcome()}keepHalf()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)putAway()});addEventListener('pagehide',putAway);
 
 /* ---------- playing an order ---------- */
 // free pour: a finished coffee, a full jug, and no order
@@ -68,7 +81,7 @@ function redo(){const u=JSON.parse(cur.undo);D=u.D;cur.n=u.n;delete cur.v[key()]
 // QUIT sits in the top right corner, away from the hands. It leaves at once if nothing has been made yet, and asks first if there is something to lose
 const quitButton=()=>btn('QUIT',askQuit,{cls:'quit'});
 function askQuit(){if(trip||TOUCH.grab)return; // a second finger or a palm landing on it mid-pour does nothing
- if(!cur.i&&!touched()&&!val())return quit();Sound.hush();
+ if(!begun())return quit();Sound.hush();
  openSheet(cur.free?'LEAVE THIS PICTURE?':'LEAVE THIS DRINK?',null,'',[box('stack',box('row',btn('KEEP GOING',()=>closeSheet(),{cls:'go'}),btn('QUIT',()=>{closeSheet();quit()})))],true)}
 function quit(){if(trip)return;const was=key();trip_g=cur.g;cur=null;goHome(was)}
 function finish(was){const p=cur.steps.map(scoreStep);let avg=p.reduce((a,b)=>a+b,0)/p.length;if(cur.o.m){cur.steps.push('mood');p.push(scoreStep('mood'));avg=mix(avg,p[p.length-1],.35)}cur.p=p;cur.stars=Math.min(starsFor(avg),Math.min(...p)<40?4:5);const o=cur.o;cur.tip=cur.steps.map((n,i)=>[p[i],tipFor(n)]).sort((a,b)=>a[0]-b[0])[0][1]||'EVERY STEP WAS SPOT ON.';
@@ -107,5 +120,5 @@ function showGift(g){const u=g[0],use=()=>{if(u.kind=='cup')save.cup=u.x.id;if(u
 // 30 frames a second suits pixel art, but pouring follows a finger, so it gets every frame the device can manage
 let last=0,minute=0,cost=20;function loop(t){requestAnimationFrame(loop);const quick=mode=='step'&&key()=='art'&&!trip&&cost<11;if(document.hidden||t-last<(quick?12:30))return;const dt=Math.min(.12,(t-last)/1000),t0=performance.now();last=t;update(dt);frame();cost=mix(cost,performance.now()-t0,.1);if((minute+=dt)>60){minute=0;if(mode=='home'){const a=JSON.stringify(env);look();if(a!=JSON.stringify(env)||save.special?.day!=dayKey())applyLook()}}}
 // if the page is updated while someone is mid-drink, put them back where they were
-const hot=window.claude?.hot;function boot(d){applyLook();goHome();if(d?.cur&&d.mode=='step'&&d.cur.g){cur=d.cur;D=d.D;mode='step';enter(null,null,true)}buttons();if(!save.made.length&&mode=='home')showOrder(makeOrder(DRINKS[0]));requestAnimationFrame(loop)}
+const hot=window.claude?.hot;function boot(d){applyLook();goHome();if(d?.cur&&d.mode=='step'&&d.cur.g){cur=d.cur;D=d.D;mode='step';enter(null,null,true)}else pickUp(half);buttons();if(!save.made.length&&mode=='home')showOrder(makeOrder(DRINKS[0]));requestAnimationFrame(loop)}
 hot?.snapshot?.(()=>({mode,cur,D}));hot?.ready?hot.ready(boot):boot(hot?.data);
