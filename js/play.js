@@ -120,8 +120,8 @@ const STEPS={
 const spotArt=()=>{const t=G.tall,room=t?[H>320?88:50,H-Math.ceil((Math.min(innerWidth,innerHeight)>600?82:66)/unit)-50]:[12,H-8],R=Math.round(t?Math.min(W*.41,(room[1]-room[0])/2.3):Math.min(H*.4,(W-104)*.36)),x=Math.round(t?W*.47:Math.max(W*.6,100+R)),y=Math.round(t?(room[0]+room[1])/2-R*.1:H*.47),h=R/.56/.62;return{x,y,R,h,b:Math.round(y+h*.62*.46)}};
 const artShape=()=>{const p=spotArt();return mugShape(p.x,p.b,Math.round(p.h)*.62,level(D),1)};
 STEPS.art={view:'near',tilt:1,row:o=>o.a=='free'?'FREE POUR':'POUR A '+artOf(o.a).name,get now(){return'THAT IS BEAUTIFUL!'},get under(){return cur.art?cur.art.tip:''},get over(){return this.under},
- how(o,g){const a=artOf(o.a);if(a.free)return g.s.used>=JUG?'THE JUG IS EMPTY':g.s.blobs.length?'TAP TO POUR MORE. A SLOW POUR SPREADS, A QUICK ONE DRAWS':'TAP THE COFFEE AND DRAW ANYTHING YOU LIKE';const n=movesOf(a),m=this.stage(g,a);if(m>=n-1)return TOUCH.grab?'NOW SWIPE STRAIGHT DOWN TO FINISH':'SWIPE STRAIGHT DOWN TO FINISH';if(a.wiggle)return m?'KEEP WIGGLING, AND MOVE UP SLOWLY':'HOLD AND WIGGLE SIDE TO SIDE, MOVING UP';return a.pours.length==1?'TAP AND HOLD ANYWHERE TO FILL THE RING':g.wait?'FULL! LIFT, THEN TAP AGAIN':m?'TAP AND HOLD TO FILL THE NEXT RING':'TAP AND HOLD ANYWHERE TO FILL THE RING'},
- start(){const p=spotArt(),s=newPour();s.dust=dustSpots(D.dust);return{s,x:p.x+p.R*.72,y:p.y+p.R*.45,a:0,f:0,n:0,got:0,wait:0,off:[0,0],over:0,trail:[],path:[],m0:D.milk,done:-9,dir:0,ex:0,rev:0,end:0}},
+ how(o,g){const a=artOf(o.a);if(a.free&&g.tool=='pen')return'DRAG TO DRAW A FINE LINE. HOLD STILL FOR A DOT';if(a.free)return g.s.used>=JUG?'THE JUG IS EMPTY. TRY THE PEN':g.s.blobs.length?'TAP TO POUR MORE. A SLOW POUR SPREADS, A QUICK ONE DRAWS':'TAP THE COFFEE AND DRAW ANYTHING YOU LIKE';const n=movesOf(a),m=this.stage(g,a);if(m>=n-1)return TOUCH.grab?'NOW SWIPE STRAIGHT DOWN TO FINISH':'SWIPE STRAIGHT DOWN TO FINISH';if(a.wiggle)return m?'KEEP WIGGLING, AND MOVE UP SLOWLY':'HOLD AND WIGGLE SIDE TO SIDE, MOVING UP';return a.pours.length==1?'TAP AND HOLD ANYWHERE TO FILL THE RING':g.wait?'FULL! LIFT, THEN TAP AGAIN':m?'TAP AND HOLD TO FILL THE NEXT RING':'TAP AND HOLD ANYWHERE TO FILL THE RING'},
+ start(){const p=spotArt(),s=newPour();s.dust=dustSpots(D.dust);return{s,x:p.x+p.R*.72,y:p.y+p.R*.45,a:0,f:0,n:0,got:0,wait:0,off:[0,0],over:0,tool:'jug',past:[],now:null,rev:0,trail:[],path:[],m0:D.milk,done:-9,dir:0,ex:0,rev:0,end:0}},
  stage:(g,a)=>Math.min(g.n,movesOf(a)-1),
  to(x,y){const q=artShape();return[(x-q.cx)/q.rx,(y-7-q.y0)/q.rs]},
  top:a=>a.wiggle?a.wiggle[1]:a.pours[a.pours.length-1][1]-a.pours[a.pours.length-1][2]*.95,
@@ -129,10 +129,19 @@ STEPS.art={view:'near',tilt:1,row:o=>o.a=='free'?'FREE POUR':'POUR A '+artOf(o.a
  mark(g,a){const m=this.stage(g,a);return m>=movesOf(a)-1?[0,this.top(a)]:a.wiggle?(g.trail.length?g.trail[g.trail.length-1]:zigzag(a,0)):a.pours[m]},
  at(u,v){const q=artShape();return[q.cx+u*q.rx,q.y0+v*q.rs]},
  // a tap anywhere starts the milk where the next move begins, and from there it follows the finger
- down(g,x,y){if(cur.locked)return;const p=this.to(x,y),a=artOf(cur.o.a);if(a.free&&g.s.used>=JUG)return;const last=!a.free&&this.stage(g,a)>=movesOf(a)-1;g.trail=[];g.path=[p];g.wait=0;g.over=0;this.begin(g,p,a.free?(Math.hypot(...p)<.95?p:[0,0]):this.mark(g,a),last);const[X,Y]=this.at(...g.from);g.x=X+3;g.y=Y-20;g.a=.5;return'pour'},
+ down(g,x,y){if(cur.locked)return;const p=this.to(x,y),a=artOf(cur.o.a);if(a.free){const[jx,jy]=this.rest(),[nx,ny]=this.stand(),out=Math.hypot(...p)>1,pick=!out?'':Math.abs(x-nx)<15&&y>ny-42&&y<ny+16?'pen':g.tool=='pen'&&x>jx-4&&x<jx+42&&y>jy-6&&y<jy+54?'jug':'';if(pick){this.swap(g,pick);return}
+   if(g.tool=='pen'){if(out)return;g.s.lines.push({p,w:NIB});g.still=1;g.rev++;[g.nx,g.ny]=[x,y-7];return'pen'}if(g.s.used>=JUG)return}const last=!a.free&&this.stage(g,a)>=movesOf(a)-1;g.trail=[];g.path=[p];g.wait=0;g.over=0;this.begin(g,p,a.free?(Math.hypot(...p)<.95?p:[0,0]):this.mark(g,a),last);const[X,Y]=this.at(...g.from);g.x=X+3;g.y=Y-20;g.a=.5;return'pour'},
  begin(g,p,at,swipe){liftJug(g.s);const a=artOf(cur.o.a);if(!a.free&&!a.wiggle)g.s.at=g.n+1; // topping up a ring stays one layer
   g.s.pull=swipe;g.from=[...at];g.off=[at[0]-p[0],at[1]-p[1]]},
- move(g,x,y){g.path.push(this.to(x,y))},
+ move(g,x,y,w){if(w=='pen'){const l=g.s.lines[g.s.lines.length-1].p,p=this.to(x,y),r=Math.hypot(...p),n=l.length;if(r>.93){p[0]*=.93/r;p[1]*=.93/r}if(Math.hypot(p[0]-l[n-2],p[1]-l[n-1])>(g.still?.05:.03)){if(g.still)g.s.lines[g.s.lines.length-1].w=NIB;g.still=0;l.push(...p);g.rev++}return}g.path.push(this.to(x,y))},
+ // the two tools stand either side of the cup in a free pour. Tapping one picks it up
+ rest:()=>{const p=spotArt();return[p.x+p.R*.72,p.y+p.R*.45]},
+ stand:()=>{const p=spotArt();return G.tall?[Math.max(12,p.x-p.R*.93),p.y+p.R*1.16]:[p.x-p.R-9,p.y+p.R*.72]},
+ swap(g,t){g.tool=t;Sound.tap();fresh();announce(t+'. '+advice())},
+ // every lift is one step that UNDO can take back
+ note(g){g.past.push(g.now||{s:{...newPour(),dust:dustSpots(D.dust)},m:g.m0});if(g.past.length>12)g.past.shift();g.now={s:copyPour(g.s),m:D.milk};if(g.past.length==1)buttons()},
+ undo(g){const q=g.past.pop();if(!q)return;g.now=q;g.s=copyPour(q.s);D.milk=q.m;g.rev++;artField=null;this.keepArt(g);Sound.tap();fresh();if(!g.past.length)buttons()},
+ keepArt(g){const any=g.s.blobs.length||g.s.lines.length;set(any?1:0);cur.art=any?{score:100,tip:''}:null;D.art=any?packArt(develop(g.s,128)):''},
  // where the milk really goes. While a ring fills it stays inside the ring, so a wandering finger can't draw a stray line
  steer(g,p){const a=artOf(cur.o.a);if(a.free)return g.s.used<JUG?[p[0]+g.off[0],p[1]+g.off[1]]:null;const last=this.stage(g,a)>=movesOf(a)-1;let u=p[0]+g.off[0],v=p[1]+g.off[1];if(g.wait){if(!last)return null;g.low=Math.min(g.low,v);if(v-g.low<.07)return null;g.wait=0;g.trail=[];this.begin(g,p,[0,this.top(a)],true);return g.from}
   if(!a.wiggle&&!last){const du=u-g.from[0],dv=v-g.from[1],d=Math.hypot(du,dv);if(d>.12)return[g.from[0]+du/d*.12,g.from[1]+dv/d*.12]}return[u,v]},
@@ -144,24 +153,26 @@ STEPS.art={view:'near',tilt:1,row:o=>o.a=='free'?'FREE POUR':'POUR A '+artOf(o.a
  full(g,v){g.wait=1;g.low=g.raw?g.raw[1]+g.off[1]:v},
  step(g){g.n++;Sound.star(Math.min(4,g.n-1));fresh()},
  swiped(g){const t=g.trail;let best=0;for(let i=0;i<t.length;i++)for(let j=i+1;j<t.length;j++){const y=t[j][1]-t[i][1];if(y>best&&Math.abs(t[j][0]-t[i][0])<y*.4)best=y}return best>.62&&t[t.length-1][1]>.35},
- up(g){this.flow(g,1/30);const a=artOf(cur.o.a),s=g.s;liftJug(s);if(cur.locked)return;if(g.wait)g.wait=0;if(a.free){if(s.blobs.length){set(1);cur.art={score:100,tip:''};D.art=packArt(develop(s,96))}return}const swipe=this.swiped(g);cur.art=judgeArt(s,a,swipe);if(s.blobs.length){set(1);D.art=packArt(develop(s,96))}if(swipe){if(s.sum<.05){say_('POUR SOME MILK FIRST');g.trail=[];return}this.finish(g)}},
+ up(g,w){if(w=='pen'){this.keepArt(g);this.note(g);return}this.flow(g,1/30);const a=artOf(cur.o.a),s=g.s;liftJug(s);if(cur.locked)return;if(g.wait)g.wait=0;if(a.free){this.keepArt(g);this.note(g);return}const swipe=this.swiped(g);cur.art=judgeArt(s,a,swipe);if(s.blobs.length){set(1);D.art=packArt(develop(s,96))}if(swipe){if(s.sum<.05){say_('POUR SOME MILK FIRST');g.trail=[];return}this.finish(g)}},
  finish(g){cur.locked=true;TOUCH.grab=null;auto=false;g.done=clock;g.n=movesOf(artOf(cur.o.a));D.milk=Math.max(D.milk,.84);hum('pour',false);const p=cur.art.score;react(p>=80?'happy':'',2.4);say_(p>=99?'PERFECT!':p>=80?'LOVELY!':p>=60?'NICE TRY!':'GETTING THERE!');Sound.art(p>=80);announce(advice());cur.ready=p>=99?clock+2.6:0;buttons()},
  flow(g,dt){const q=g.path;g.path=q.length?[]:g.path;const at=q.length?q:g.raw?[g.raw]:[];if(g.over){g.f=0;return}for(const p of at){g.raw=p;const w=this.steer(g,p);if(!w){g.f=0;liftJug(g.s);continue}const[u,v]=w;const r=Math.hypot(u,v);g.pos=[u,v];g.f=1;if(r<1.05){this.milk(g,u,v,dt/at.length);continue}
   // over the rim ends this pour. Coming back in would draw a line from the side, so the next one needs a new tap
   g.over=1;g.f=0;liftJug(g.s);if(v>.7&&this.swiped(g)&&g.s.sum>.05)this.up(g);return}},
- tick(g,dt){const on=TOUCH.grab=='pour',p=spotArt();if(!on&&!auto){g.pos=g.raw=null;g.f=0}if(on)this.flow(g,dt);hum('pour',g.f>0);if(g.f)Sound.bend('pour',700+g.s.sum*1500+Math.min(g.s.speed,4)*160);
+ tick(g,dt){const on=TOUCH.grab=='pour',p=spotArt();if(!on&&!auto){g.pos=g.raw=null;g.f=0}if(on)this.flow(g,dt);if(TOUCH.grab=='pen'){const l=g.s.lines[g.s.lines.length-1];if(g.still&&l.w<DOT){l.w=Math.min(DOT,l.w+dt*.16);g.rev++}const k=Math.min(1,dt*40);g.nx=go(g.nx,TOUCH.x,k);g.ny=go(g.ny,TOUCH.y-7,k)}hum('pour',g.f>0);if(g.f)Sound.bend('pour',700+g.s.sum*1500+Math.min(g.s.speed,4)*160);
   const live=(on||auto)&&g.pos&&!g.over&&!cur.locked,[x,y]=live?this.at(...g.pos):[p.x+p.R*.72,p.y+p.R*(cur.locked?.9:.45)],k=Math.min(1,dt*(live?30:7));g.x=go(g.x,x,k);g.y=go(g.y,y-(live?7:0),k);g.a=go(g.a,live?.95:0,Math.min(1,dt*14))},
  auto(g,dt){const a=artOf(cur.o.a);if(a.free&&(g.s.used>=JUG||g.t>13)){g.f=0;return}g.t=(g.t||0)+dt;const q=ideal(a,g.t);if(q===null){this.up(g);return}if(q){if(q[2]&&!g.s.pull){liftJug(g.s);g.s.pull=true;g.trail=[]}g.pos=[q[0],q[1]];g.f=1;this.milk(g,q[0],q[1],dt)}else{g.f=0;g.wait=0;liftJug(g.s)}},
  autoUp(g){g.f=0;liftJug(g.s);if(artOf(cur.o.a).free)return this.up(g);if(g.s.blobs.length&&!cur.locked){set(1);cur.art=judgeArt(g.s,artOf(cur.o.a),false);D.art=packArt(develop(g.s,96))}},
  score:()=>cur.art?cur.art.score:15,tip:()=>cur.art?cur.art.tip:'POUR A PICTURE BEFORE THE CUP GOES OUT.',
- hint(g,t){const a=artOf(cur.o.a),m=this.stage(g,a),e=sm(t*1.5);let q;if(a.free){if(g.s.blobs.length)return null;q=[Math.cos(t*6.28)*.35,Math.sin(t*6.28)*.35]}else if(m>=movesOf(a)-1){q=[0,mix(this.top(a),.8,sm(t*1.8))]}else if(a.wiggle)q=zigzag(a,t);else q=a.pours[m];const[x,y]=this.at(q[0],q[1]);return[x,y+7]},
- pose(g){const p=spotArt(),s=g.s;if(g.seen!=s.sum+s.blobs.length||!artField){artField=develop(s,160);g.seen=s.sum+s.blobs.length}return{x:p.x,b:p.b,h:p.h,o:{tilt:1,field:artField,ripple:g.f&&!still?[...g.pos,1]:null,gloss:still?-1:(clock-g.done-.25)/.9<1?(clock-g.done-.25)/.9:-1}}},
+ hint(g,t){const a=artOf(cur.o.a),m=this.stage(g,a),e=sm(t*1.5);let q;if(a.free){if(g.s.blobs.length||g.s.lines.length)return null;q=[Math.cos(t*6.28)*.35,Math.sin(t*6.28)*.35]}else if(m>=movesOf(a)-1){q=[0,mix(this.top(a),.8,sm(t*1.8))]}else if(a.wiggle)q=zigzag(a,t);else q=a.pours[m];const[x,y]=this.at(q[0],q[1]);return[x,y+7]},
+ pose(g){const p=spotArt(),s=g.s;const seen=s.sum+s.blobs.length+g.rev*1e3;if(g.seen!=seen||!artField){artField=develop(s,160);g.seen=seen}return{x:p.x,b:p.b,h:p.h,o:{tilt:1,field:artField,ripple:g.f&&!still?[...g.pos,1]:null,gloss:still?-1:(clock-g.done-.25)/.9<1?(clock-g.done-.25)/.9:-1}}},
  back(g,x){const p=spotArt();shadow(p.x+x+p.R*.12,p.b+p.R*.38,Math.round(p.R*.98),Math.round(p.R*.4))},
  front(g,x,y,r){const a=artOf(cur?cur.o.a:'heart'),p=spotArt(),m=this.stage(g,a);
   if(r&&cur&&!cur.locked&&g.done<0&&adviceKind()=='go')this.guide(g,a,m);
   if(g.done>0&&r){const s=clock-g.done;if(!still&&cur.art.score>=80&&s<2.6)for(let i=0;i<7;i++){const t=(s-.2-i*.11)/1.5;if(t>0&&t<1)art(ART.heart,p.x-3+(hash(i,31)-.5)*p.R*1.7+Math.sin(t*6+i)*3,p.y-p.R*.1-t*p.R*(.7+hash(i,32)*.5),ID.pink,.5+t*.4)}if(cur.art.score>=99&&s>.2)sparkle(p.x,p.y,p.R*1.02)}
   const X=g.x+x,Y=g.y+y;if(g.f&&r){const[tx,ty]=this.at(...g.pos),w=g.s.speed>1.5?2:3;obj=++uid;for(let j=Math.round(Y)+2;j<=ty;j++)rect(mix(X,tx,clamp((j-Y)/Math.max(1,ty-Y)))-1,j,w,1,ID.cream,i=>i==0?.96:.84);obj=0}
-  if(!g.f&&!G.tall||!g.f)shadow(X+22,Y+40,20,5);jug(Math.round(X),Math.round(Y),g.a,1.25)},
+  if(!g.f)shadow(X+22,Y+40,20,5);jug(Math.round(X),Math.round(Y),g.a,1.25);
+  if(cur&&a.free){const[nx,ny]=this.stand(),held=TOUCH.grab=='pen',[jx,jy]=this.rest();if(!held)shadow(nx+x+3,ny+y+1,7,2);pen(held?g.nx:nx+x,held?g.ny:ny+y,held?1:-1);
+   if(!held&&TOUCH.grab!='pour'&&!auto)for(const[t,X,Y]of[['pen',nx+2,ny+5],['jug',jx+20,jy+36]])toolTag(X+x,Y+y,t.toUpperCase(),g.tool==t)}},
  // dotted rings and lines on the coffee that show where the milk goes next
  guide(g,a,m){if(a.free)return;const dot=(u,v,i)=>{const[x,y]=this.at(u,v),on=still||((i-Math.floor(clock*7))%6+6)%6<3;if(on){put(x,y,ID.glow,.72);put(x+1,y,ID.glow,.72);put(x,y+1,ID.glow,.35);put(x+1,y+1,ID.glow,.35)}};
   if(m>=movesOf(a)-1){const t=this.top(a);for(let i=0;i<22;i++)dot(0,mix(t,.8,i/21),i);const[x,y]=this.at(0,.84);for(let i=0;i<5;i++)rect(x-4+i,y+i,10-i*2,1,ID.glow,.72)}
@@ -169,6 +180,10 @@ STEPS.art={view:'near',tilt:1,row:o=>o.a=='free'?'FREE POUR':'POUR A '+artOf(o.a
   else{const[x,y,r]=a.pours[m];for(let i=0;i<36;i++)dot(x+Math.cos(i/36*6.2832)*r,y+Math.sin(i/36*6.2832)*r,i)}},
  // one block per move, so it is clear how much is left
  meter(g,x,y,w){const a=artOf(cur.o.a);if(a.free){const k=clamp(1-g.s.used/JUG);rect(x,y,w,9,ID.ui,.03);rect(x+1,y+1,w-2,7,ID.ui,.55);rect(x+1,y+1,Math.round((w-2)*k),7,ID.ui,.98);say('MILK',x+4,y+2,ID.ui,.12);return}const n=movesOf(a),bw=Math.floor((w+2)/n);for(let i=0;i<n;i++){const X=x+i*bw,k=i<g.n?1:i==g.n&&!a.wiggle&&i<n-1?clamp(g.got/(a.pours[i][2]**2*.92)):0;rect(X,y,bw-2,9,ID.ui,.03);rect(X+1,y+1,bw-4,7,ID.ui,.55);rect(X+1,y+1,Math.round((bw-4)*k),7,k>=1?ID.glow:ID.ui,k>=1?.6:.42);if(i==n-1){const c=X+(bw>>1)-1;for(let j=0;j<3;j++)rect(c-2+j,y+3+j,5-j*2,1,ID.ui,.05)}}}};
+// a steel point on a wooden handle, drawn from its tip. lean = which way the handle goes
+function pen(x,y,lean){thing(()=>{for(let i=0;i<36;i++){const X=x+lean*i*(lean>0?.62:.16),w=i<3?1:i<8?3:i<11?5:6;for(let a=0;a<w;a++)put(X-(w>>1)+a,y-i,i<8?ID.steel:i<11?ID.pink:ID.gold,.95-a*.09)}},0,x-26,x+32);put(x,y,ID.steel,.95)}
+const toolTag=(x,y,t,on)=>{const w=wide(t)+6;x=Math.round(clamp(x-w/2,1,W-w-1));y=Math.round(y);obj=++uid;rect(x,y,w,9,ID.ui,(i,j)=>i==0||j==0||i==w-1||j==8?.05:on?.4:.72);say(t,x+3,y+2,ID.ui,on?.98:.12);obj=0};
+cv.addEventListener('keydown',e=>{if(e.key.toLowerCase()=='p'&&mode=='step'&&key()=='art'&&cur.o.a=='free'&&!TOUCH.grab)STEPS.art.swap(cur.g,cur.g.tool=='pen'?'jug':'pen')});
 let artField=null;
 // while pouring, the counter and the mug never change, so they are drawn once and kept. Only the coffee is drawn again each frame
 let shell=null;

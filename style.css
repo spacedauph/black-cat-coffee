@@ -49,3 +49,4 @@ nav button{animation:pop .2s steps(4) backwards}
 .beside{grid-template-columns:auto auto;justify-content:center;align-items:center;gap:20px}
 .beside .row{flex-direction:column}
 @media(max-width:360px){nav button{padding:6px 8px}}
+@media(max-width:440px){nav:has(>:nth-child(5)){gap:4px;padding:0 4px}nav:has(>:nth-child(5)) button{padding:6px 5px}}
