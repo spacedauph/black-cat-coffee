@@ -42,8 +42,8 @@ function buttons(){nav.className=mode=='step'||mode=='visit'||mode=='done'&&D.ar
  if(mode=='done')return nav.replaceChildren(btn('DONE',leaveDone,{cls:'go'}),...(D.art&&!cur.hung?[btn('HANG IT UP',()=>{cur.hung=1;hangUp(small(D.art));Sound.art(true);react('happy');announce('Hung across the window');buttons()})]:[]),...(cur.o.m&&!onMenu(cur.o.r)?[btn('KEEP RECIPE',()=>showDesign(cur.o.r),{max:roomyNav()?999:44})]:[]),btn('SHARE',()=>{if(!trip)showCard(D,drinkOf(cur.o).name,cur.stars,Date.now())}));
  const started=touched(),list=[];
  const undo=key()=='art'&&cur.g.past?.length&&cur.o.a=='free'?[btn('UNDO',()=>STEPS.art.undo(cur.g))]:[];
- if(cur.free)return nav.replaceChildren(...(started?[btn('HANG IT UP',()=>{hangUp(small(D.art));Sound.art(true);quit()},{cls:'go',max:roomyNav()?999:50}),...undo,btn('CLEAR',()=>{cur.redo=1;redo()}),btn('SHARE',()=>{if(!trip)showCard(D,'FREE POUR',0,Date.now())}),btn('LEAVE',quit)]:[btn('QUIT',quit)]));
-if(started)list.push(btn('NEXT',nextStep,{cls:'go'}));list.push(...undo);if(started&&cur.redo)list.push(btn('REDO',redo));if(!started){if(key()=='art'){const free=cur.o.a=='free';list.push(btn(free?'POUR A '+artOf(cur.asked).name:'FREE POUR',()=>{if(trip)return;cur.asked=cur.asked||cur.o.a;cur.o.a=free?cur.asked:'free';cur.g=st().start();fresh();buttons();announce(advice())}))}list.push(btn('QUIT',quit))}nav.replaceChildren(...list)}
+ if(cur.free)return nav.replaceChildren(...(started?[btn('HANG IT UP',()=>{hangUp(small(D.art));Sound.art(true);quit()},{cls:'go',max:roomyNav()?999:50}),...undo,btn('CLEAR',()=>{cur.redo=1;redo()}),btn('SHARE',()=>{if(!trip)showCard(D,'FREE POUR',0,Date.now())})]:[]),quitButton());
+if(started)list.push(btn('NEXT',nextStep,{cls:'go'}));list.push(...undo);if(started&&cur.redo)list.push(btn('REDO',redo));if(!started){if(key()=='art'){const free=cur.o.a=='free';list.push(btn(free?'POUR A '+artOf(cur.asked).name:'FREE POUR',()=>{if(trip)return;cur.asked=cur.asked||cur.o.a;cur.o.a=free?cur.asked:'free';cur.g=st().start();fresh();buttons();announce(advice())}))}}nav.replaceChildren(...list,quitButton())}
 
 const roomyNav=()=>innerWidth>520,small=t=>{const f=readArt(t);return packArt(shrink(f,f.n/2))}; // half size is plenty for keeping
 
@@ -65,6 +65,11 @@ function begin(o){const d=drinkOf(o),opts=Object.keys(SYRUPS).filter(s=>s!=d.syr
 function enter(from,old,quick){trip_g=STEPS[from]?cur.g:null;cur.shown=false;cur.undo=JSON.stringify({D,n:cur.n});cur.locked=false;cur.ready=0;cur.g=st().start();cur.touch=clock;pop=null;let_go();if(!quick)travel(from,key(),old);buttons();announce(st().how(cur.o,cur.g)+' or hold the space bar')}
 function nextStep(){if(trip)return;learn(stepKey());Sound.hush();const was=key();if(cur.i+1>=cur.steps.length)return finish(was);cur.i++;enter(was)}
 function redo(){const u=JSON.parse(cur.undo);D=u.D;cur.n=u.n;delete cur.v[key()];if(key()=='steam')cur.foam=0;if(key()=='art')cur.art=null;cur.redo=0;enter(null,null,true)}
+// QUIT sits in the top right corner, away from the hands. It leaves at once if nothing has been made yet, and asks first if there is something to lose
+const quitButton=()=>btn('QUIT',askQuit,{cls:'quit'});
+function askQuit(){if(trip||TOUCH.grab)return; // a second finger or a palm landing on it mid-pour does nothing
+ if(!cur.i&&!touched()&&!val())return quit();Sound.hush();
+ openSheet(cur.free?'LEAVE THIS PICTURE?':'LEAVE THIS DRINK?',null,'',[box('stack',box('row',btn('KEEP GOING',()=>closeSheet(),{cls:'go'}),btn('QUIT',()=>{closeSheet();quit()})))],true)}
 function quit(){if(trip)return;const was=key();trip_g=cur.g;cur=null;goHome(was)}
 function finish(was){const p=cur.steps.map(scoreStep);let avg=p.reduce((a,b)=>a+b,0)/p.length;if(cur.o.m){cur.steps.push('mood');p.push(scoreStep('mood'));avg=mix(avg,p[p.length-1],.35)}cur.p=p;cur.stars=Math.min(starsFor(avg),Math.min(...p)<40?4:5);const o=cur.o;cur.tip=cur.steps.map((n,i)=>[p[i],tipFor(n)]).sort((a,b)=>a[0]-b[0])[0][1]||'EVERY STEP WAS SPOT ON.';
  cur.first=!save.best[o.id];if(o.a&&o.a!='free')save.art[o.a]=Math.max(save.art[o.a]||0,p[cur.steps.indexOf('art')]);save.stars+=cur.stars;save.best[o.id]=Math.max(save.best[o.id]||0,cur.stars);cur.sec=pickSecret();cur.secHit=0;creamNose=false;save.made.push({d:o.id,k:cur.sec&&cur.sec!='nose'?1:0,s:cur.stars,c:D.skin.id,...(o.r?{r:o.r}:{}),p:D.p,y:D.syr,m:+D.milk.toFixed(2),i:D.ice.length,w:+D.whip.toFixed(2),u:D.dust,g:D.good?1:0,...(D.art?{a:small(D.art)}:{}),t:Date.now()});save.made=save.made.slice(-60);cur.gifts=claim();cur.stamped=stampSpecial(o);Visit.drink();keep();
