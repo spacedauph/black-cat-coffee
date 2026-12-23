@@ -11,16 +11,18 @@ function catHead(x,y,eyes,{gaze,wide,flat}={}){const I=ID;y--;for(let j=0;j<19;j
  for(const s of[-1,1])for(const[a,b]of[[7,14],[9,13],[11,13],[8,16],[10,17]])put(x+10+s*a,y+b,I.steel,.5)}
 // a black cat on a dark window needs a thin line of light along its back
 const catShape=(fn,x0,x1)=>{const id=obj=++uid;fn();for(let y=1;y<H;y++)for(let x=Math.max(1,x0|0);x<Math.min(W-1,x1);x++){const i=y*W+x;if(O[i]==id&&M[i]==ID.cat){if(O[i-W]!=id)S[i]=.7;else if(O[i-1]!=id||O[i+1]!=id)S[i]=Math.max(S[i],.46)}}obj=0};
-function catBed(x,y,kind,front){const I=ID;if(kind=='basket'){thing(()=>{for(let j=0;j<11;j++){const r=21-j*.35;for(let a=-r;a<=r;a++)put(x+a,y-10+j,I.cream,.74-(a/r+.3)**2*.3-(j%3==2?.16:0)-((a+j)%4==0?.05:0))}rect(x+14,y-11,5,6,I.wood,(i,j)=>.8-j*.06)},0,x-24,x+24);return}
+const deepBed=b=>b=='basket'||b=='box'; // he sits down inside these, so they are drawn in front of him
+function catBed(x,y,kind,front){const I=ID;if(kind=='box'){thing(()=>{for(const s of[-1,1])for(let i=0;i<7;i++)rect(x+s*(20+i)-(s<0?0:1),y-11+(i*.7|0),2,3,I.gold,.5);rect(x-20,y-11,40,12,I.gold,(i,j)=>(j<1?.62:.46)-(i>33?.1:0)-(j>9?.08:0));rect(x-3,y-11,6,12,I.cream,.7);art(ART.heart,x+7,y-8,I.pink,.45)},0,x-30,x+30);return}
+ if(kind=='basket'){thing(()=>{for(let j=0;j<11;j++){const r=21-j*.35;for(let a=-r;a<=r;a++)put(x+a,y-10+j,I.cream,.74-(a/r+.3)**2*.3-(j%3==2?.16:0)-((a+j)%4==0?.05:0))}rect(x+14,y-11,5,6,I.wood,(i,j)=>.8-j*.06)},0,x-24,x+24);return}
  if(front)return;const m=kind=='gold'?I.gold:I.leaf;thing(()=>{ell(x,y-2,23,4,m,(a,b)=>.62-b*.18+(hash(a*20|0,b*6|0)-.5)*.16);if(kind=='gold')for(let i=-20;i<21;i+=6)line(x+i,y-4,x+i+3,y,m,.4)},0,x-26,x+26)}
 let creamNose=false;
 function drawCat(x,y,{pose='loaf',eyes='shut',bed='sage',love=0,look={},lean=0,paw=0,dir=1}={}){
- const I=ID.cat,br=still?0:Math.sin(clock*1.5)*.7,up=bed=='none'?0:bed=='basket'?(pose=='loaf'?9:5):2;x=Math.round(x);if(bed!='basket'&&bed!='none')catBed(x,y,bed);
+ const I=ID.cat,br=still?0:Math.sin(clock*1.5)*.7,up=bed=='none'?0:deepBed(bed)?(pose=='loaf'?9:5):2;x=Math.round(x);if(!deepBed(bed)&&bed!='none')catBed(x,y,bed);
  if(pose=='loaf')catShape(()=>{ball(x+6,y-up-7,15,8+br,I,.3);line(x+20,y-up-2,x+4,y-up-1,I,.34,2);catHead(x-21,y-up-17,eyes,look)},x-26,x+28);
  else{const sw=still?0:Math.sin(clock*1.7)*3;catShape(()=>{for(let i=0;i<13;i++)rect(x+7+i,y-up-3-Math.max(0,i-7)*.9-Math.sin(i/12*1.6)*sw*.5,2,3,I,.3);
    ball(x+1,y-up-9,11,10,I,.28);ball(x,y-up-15,8,10,I,.3);rect(x-6,y-up-9,5,9,I,(i)=>i==1?.4:.26);rect(x+1,y-up-9,5,9,I,(i)=>i==1?.4:.26);rect(x-1,y-up-8,2,8,I,.06);if(paw)for(let i=0;i<4;i++)line(x+dir*4,y-up-10+i,x+dir*(6+paw*11),y-up-5-Math.sin(paw*3.14)*7+i,I,.34);catHead(x-10+Math.round(lean),y-up-34+Math.round(Math.abs(lean)*.5),eyes,look)},x-20,x+26);
   for(const[a,b]of[[-2,0],[-2,1],[1,2],[1,3],[-1,5]])put(x+a,y-up-15+b,ID.steel,.5)}
- if(bed=='basket')catBed(x,y,bed,1);
+ if(deepBed(bed))catBed(x,y,bed,1);
  if(pose=='loaf'&&eyes=='shut'&&!still&&!love){const z=clock%4;if(z<3)say('Z',Math.round(x-2+z*2),Math.round(y-24-z*4),ID.sky,.95)}
  if(love)for(let i=0;i<3;i++){const t=(1-love)*1.2-i*.15;if(t>0&&t<1)art(ART.heart,x-6+i*7+Math.sin(t*6+i)*2,y-30-t*22-(pose=='sit'?14:0),ID.pink,.62)}}
 
@@ -38,7 +40,7 @@ function wybCares(){if(mode=='done')return clock-doneAt>1;const n=key(),g=cur.g,
 function wybEyes(hx,hy){let t=null;if(wyb.ice)t=wyb.m=='hop'||wyb.m=='back'?null:[wyb.ice.x,wyb.ice.y+(wyb.ice.hit?20:0)];else if(mode=='step'){const g=cur.g,n=key();t=g.fly&&g.fly[0]?[g.fly[0].x,g.fly[0].y]:g.held||(n=='fill'&&(TOUCH.grab||auto)?[g.x,g.y]:n=='shot'?[spotShot().cx,spotShot().hb+10]:n=='steam'?[spotSteam().cx,spotSteam().top-g.l]:n=='grind'?[spotBench().cx,spotBench().y-20]:n=='art'?[g.x,g.y]:n=='whip'||n=='top'?[g.x,spotMug().top-20]:TOUCH.grab?[TOUCH.x,TOUCH.y]:null)}else if(mode=='done')t=[donePose().x,donePose().b-donePose().h*.6];return t&&[clamp((t[0]-hx)/38,-1,1),clamp((t[1]-hy)/45,-1,1)]}
 const over=()=>mode=='step'&&adviceKind()=='over';
 // on the sill
-function wybRoom(){const c=clock%54,sit=mode!='home'||c>38,blink=clock%4.3<.16,[x,y]=G.sill,cheer=Math.max(love,wyb.cheer);if(wyb.m){if(decor.bed=='basket'){catBed(x,y,'basket');catBed(x,y,'basket',1)}else catBed(x,y,decor.bed);return}
+function wybRoom(){const c=clock%54,sit=mode!='home'||c>38,blink=clock%4.3<.16,[x,y]=G.sill,cheer=Math.max(love,wyb.cheer);if(wyb.m){catBed(x,y,decor.bed);return}
  const gaze=sit&&wybEyes(x,y-26),pour=mode=='step'&&key()=='fill'&&cur.g.f>.02,bad=over();
  drawCat(x,y,{bed:decor.bed,pose:sit?'sit':'loaf',eyes:cheer>.05||blink?'shut':sit?(gaze||bad?'open':c%9<5?'half':'open'):'shut',love:cheer,look:{gaze,wide:pour||bad||gaze&&key&&mode=='step'&&key()=='ice',flat:bad},lean:gaze?gaze[0]*2+(pour&&!still?Math.sin(clock*5)*.6:0):0});if(love>.1)nameTag(x,y+3)}
 function nameTag(x,y,t='WYBIE'){const w=wide(t)+8;x-=w>>1;obj=++uid;rect(x,y,w,11,ID.ui,(i,j)=>i==0||j==0||i==w-1||j==10?.05:.9);say(t,x+4,y+3,ID.ui,.42);obj=0}

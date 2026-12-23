@@ -38,8 +38,13 @@ const DECOR=[
  {slot:'lamp',id:'rose',name:'ROSE LAMP',at:0},{slot:'lamp',id:'teal',name:'TEAL LAMP',at:46},{slot:'lamp',id:'moon',name:'PAPER MOON',at:110},
  {slot:'lights',id:'none',name:'NO LIGHTS',at:0},{slot:'lights',id:'fairy',name:'FAIRY LIGHTS',at:10},{slot:'lights',id:'lantern',name:'LANTERNS',at:138},
  {slot:'bed',id:'sage',name:'SAGE BLANKET',at:0},{slot:'bed',id:'basket',name:'ROPE BASKET',at:18},{slot:'bed',id:'gold',name:'GOLD QUILT BED',at:85},
- {slot:'counter',id:'none',name:'CLEAR COUNTER',at:0},{slot:'counter',id:'candle',name:'CANDLE',at:26},{slot:'counter',id:'radio',name:'OLD RADIO',at:73},{slot:'counter',id:'jar',name:'COOKIE JAR',at:146}];
+ {slot:'counter',id:'none',name:'CLEAR COUNTER',at:0},{slot:'counter',id:'candle',name:'CANDLE',at:26},{slot:'counter',id:'radio',name:'OLD RADIO',at:73},{slot:'counter',id:'jar',name:'COOKIE JAR',at:146},
+ // these come from filled stamp cards instead of stars: card 1 earns the first, and so on
+ {slot:'wall',id:'clock',name:'CAT CLOCK',card:1},{slot:'counter',id:'cake',name:'CAKE STAND',card:2},{slot:'bed',id:'box',name:'CARDBOARD BOX',card:3},
+ {slot:'lights',id:'stars',name:'PAPER STARS',card:4},{slot:'lamp',id:'glass',name:'STAINED GLASS LAMP',card:5},{slot:'counter',id:'record',name:'RECORD PLAYER',card:6}];
 const SLOTS={wall:'WALL',lamp:'LAMP',lights:'LIGHTS',bed:'CAT BED',counter:'COUNTER'};
 const SEASONS=['WINTER','SPRING','SUMMER','AUTUMN'],TIMES=['MORNING','DAY','EVENING','NIGHT'],SKIES=['CLEAR','CLOUDY','RAIN','SNOW','FOG'];
 // chance of each sky, in the order CLEAR, CLOUDY, RAIN, SNOW, FOG
 const ODDS={WINTER:[.25,.2,.12,.38,.05],SPRING:[.5,.2,.27,0,.03],SUMMER:[.75,.15,.1,0,0],AUTUMN:[.35,.25,.28,0,.12]};
+// why today's special suits the sky: [if it is hot, if it is iced]
+const WHY={CLEAR:['CLEAR SKIES AND A WARM MUG','BRIGHT OUT, SO SOMETHING COLD'],CLOUDY:['A SOFT GREY DAY WANTS A WARM MUG','CLOUDY OUT, COOL IN THE CUP'],RAIN:['RAIN ON THE WINDOW, SOMETHING WARM INSIDE','RAIN OUTSIDE, ICE CLINKING INSIDE'],SNOW:['SNOW OUTSIDE, SO SOMETHING TO WARM YOUR HANDS','SNOW OUTSIDE, AND ICE IN THE CUP TO MATCH'],FOG:['FOGGY OUT, COZY IN HERE','A COOL DRINK FOR A MISTY DAY']};

@@ -220,6 +220,7 @@ cv.addEventListener('pointerdown',e=>{Sound.wake();const[x,y]=spot(e);if(!sheet.
  const pet=()=>{love=1;if(Math.random()<.4)Sound.meow();Sound.start('purr');clearTimeout(cv.purr);cv.purr=setTimeout(()=>Sound.stop('purr',.8),2600);announce('Wybie purrs');petCount()};
  if(mode!='home'&&!(mode=='step'&&st().view=='room')){if(wyb.up>.5&&Math.abs(x-peekX())<16&&Math.abs(y-peekY()+9)<16)pet();return}const[sx,sy]=G.sill;if(x>sx-28&&x<sx+30&&y>sy-46&&y<sy+6){if(!wyb.m)pet();return}
  if(Math.hypot(x-G.lx,y-G.ly+4)<20){lampOn=!lampOn;Sound.tap();return}
+ if(mode=='home'&&onBoard(x,y)){Sound.tap();showSpecial();return}
  const[wx,wy,ww,wh]=G.win;if(mode=='home'&&x>wx-4&&x<wx+ww+4&&y>wy-4&&y<wy+wh){if(y<wy+27&&hungPics().length)showBook('PICTURES');else showCafe('OUTSIDE')}});
 cv.addEventListener('pointermove',e=>{if(!TOUCH.on||e.pointerId!=TOUCH.id)return;for(const q of(e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e])){const[x,y]=spot(q),dt=Math.max(1,q.timeStamp-TOUCH.t)/1000;TOUCH.vx=go(TOUCH.vx,(x-TOUCH.x)/dt,.35);TOUCH.vy=go(TOUCH.vy,(y-TOUCH.y)/dt,.35);TOUCH.t=q.timeStamp;TOUCH.px=TOUCH.x;TOUCH.py=TOUCH.y;TOUCH.x=x;TOUCH.y=y;if(TOUCH.grab&&mode=='step'&&!trip){cur.touch=clock;st().move(cur.g,x,y,TOUCH.grab)}}});
 const lift=e=>{if(!TOUCH.on||e.pointerId!=TOUCH.id)return;const g=TOUCH.grab;if(e.timeStamp-TOUCH.t>90)TOUCH.vx=TOUCH.vy=0;TOUCH.on=false;TOUCH.grab=null;if(g&&mode=='step'){cur.touch=clock;st().up(cur.g,g)}};
@@ -253,7 +254,7 @@ const filterOf=(n,g)=>STEPS[n]&&STEPS[n].filter?STEPS[n].filter(g):null;
 const drawCup=(p,d,x=0,y=0)=>vessel(p.x+x,p.b+y,p.h,d,p.o||{});
 const drawFilter=(f,x=0,y=0)=>basket(f[0]+x,f[1]+y,spotBench().z,f[2],f[3]);
 function scenery(n,g,x,y,cup,d=D){ // one step or place, shifted by x and y. cup=false when the cup is being carried
- if(n=='home'){shadow(G.jug[0]+14+x,G.jug[1],17,4);jug(G.jug[0]-1+x,G.jug[1]-26+y,0);shadow(G.cup+2+x,G.base+2,27,5);if(cup)drawCup(poseOf(n),d,x,y);return}
+ if(n=='home'){board(-Math.abs(x));shadow(G.jug[0]+14+x,G.jug[1],17,4);jug(G.jug[0]-1+x,G.jug[1]-26+y,0);shadow(G.cup+2+x,G.base+2,27,5);if(cup)drawCup(poseOf(n),d,x,y);return}
  if(n=='done'){const p=donePose();shadow(p.x+4+x,p.b+3,Math.round(p.h*.28),6);if(cup)drawCup(p,d,x,y);return}
  const s=STEPS[n],f=filterOf(n,g);s.back(g,x,y);if(f&&cup!='nofilter')drawFilter(f,x,y);let r=null;if(s.pose&&cup)r=drawCup(s.pose(g),d,x,y);s.front&&s.front(g,x,y,r)}
 function drawTrip(){const{from,to,g:g0,t,D:old}=trip,e=ease(clamp(t/trip.dur)),a=viewOf(from),b=viewOf(to),g1=cur?.g;camY=a=='near'&&b=='near'?Math.round(mix(trip.y,lineOf(to),e)):b=='near'?lineOf(to):trip.y;
@@ -266,7 +267,7 @@ function drawTrip(){const{from,to,g:g0,t,D:old}=trip,e=ease(clamp(t/trip.dur)),a
  prop(to,g1,come,!carry);
  if(carry){const o=e<.5?pa.o:pb.o,p={x:mix(pa.x,pb.x,e),b:mix(pa.b,pb.b,e)-Math.sin(e*3.14)*12,h:mix(pa.h,pb.h,e),o:{...o,line:false,tilt:mix(pa.o?.tilt||0,pb.o?.tilt||0,e),field:null,straw:to=='done'||from=='done'?1.26:0,sink:to=='done'?1-e:0}};shadow(p.x+3,mix(pa.b,pb.b,e)+3,Math.round(p.h*.27),5);drawCup(p,D)}
  if(a=='room'&&b=='room')wybCounter()}
-function prop(n,g,x,cup,d){if(Math.abs(x)>W*1.12)return;if(n=='home'&&!cup){shadow(G.jug[0]+14+x,G.jug[1],17,4);jug(G.jug[0]-1+x,G.jug[1]-26,0);return}if(n=='done'&&!cup)return;
+function prop(n,g,x,cup,d){if(Math.abs(x)>W*1.12)return;if(n=='home'&&!cup){board(-Math.abs(x));shadow(G.jug[0]+14+x,G.jug[1],17,4);jug(G.jug[0]-1+x,G.jug[1]-26,0);return}if(n=='done'&&!cup)return;
  if(!cup&&STEPS[n]){const s=STEPS[n],f=filterOf(n,g);s.back(g,x,0);if(f)drawFilter(f,x,0);if(n=='shot'||n=='steam'||n=='tamp'||n=='fill'||n=='top'||n=='whip'||n=='ice'||n=='art')s.front(g,x,0,null);return}scenery(n,g,x,0,cup,d)}
 
 /* ---------- cards ---------- */
