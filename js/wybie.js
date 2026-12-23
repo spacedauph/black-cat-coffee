@@ -45,9 +45,11 @@ function celebrate(){const r=rank();if(r<=save.pal.seen||c.act!='sit'||held||foo
 
 /* ---------- the finger ---------- */
 const slot=i=>G.tall?[Math.round(W/2+(i-1.5)*(Math.min(W-10,220)/4)),H-Math.ceil((Math.min(innerWidth,innerHeight)>600?82:66)/unit)-19]:[W-22-(3-i)*35,H-20];
+// a fingertip hides about this much, so whatever is held floats above it. The wand is longer, because its feather hangs down
+const LIFT_CSS=48,DANGLE=22,above=()=>Math.round(LIFT_CSS/unit),overTray=(x,y)=>[0,1,2,3].some(i=>{const[a,b]=slot(i);return Math.abs(x-a)<20&&Math.abs(y-b)<20});
 function down(x,y){const i=[0,1,2,3].find(i=>{const[a,b]=slot(i);return Math.abs(x-a)<17&&Math.abs(y-b)<17});note='';
- if(i!=null){const q=TRAY[tab][i];if(!knows(q)){note='HE HAS TO BE '+RANKS[q.lv].name+' FIRST';pick=null;Sound.soft();announce(note);return true}pick=q;Sound.tap();announce(tip());if(tab=='TRICKS')return true;if(tab=='TOYS'){if(c.act=='inbox'||c.act=='hopin'||c.act=='run')act('sit');toy=null}held={id:q.id,x,y:y-10,ox:0,oy:-10,left:1};if(q.id=='wand')Object.assign(held,{fx:x,fy:y,vx:0,vy:0,got:0,calm:0});return true}
- if(toy&&hit(x,y,toy.x,toy.y-6,toy.id=='box'?20:16)&&(toy.id=='box'||!hit(x,y,c.x,floor()-24,9))){if(toy.id=='mouse'){if(c.act=='run')act('sit');Object.assign(toy,{pull:1,x0:toy.x,vx:0});held={id:'pull'}}else if(toy.id=='yarn'){held={id:'yarn',x:toy.x,y:toy.y,ox:toy.x-x,oy:toy.y-y,n:toy.n};toy=null;if(c.act=='run')act('sit')}else held={id:'drag',ox:toy.x-x,x0:x};return true}
+ if(i!=null){const q=TRAY[tab][i];if(!knows(q)){note='HE HAS TO BE '+RANKS[q.lv].name+' FIRST';pick=null;Sound.soft();announce(note);return true}pick=q;Sound.tap();announce(tip());if(tab=='TRICKS')return true;if(tab=='TOYS'){if(c.act=='inbox'||c.act=='hopin'||c.act=='run')act('sit');toy=null}const up=q.id=='wand'?above()*1.7+DANGLE:above(),ox=q.id=='wand'?-14:0;held={id:q.id,x:x+ox,y:y-up,ox,oy:-up,left:1};if(q.id=='wand')Object.assign(held,{fx:x+ox,fy:y-up+DANGLE,vx:0,vy:0,got:0,calm:0});return true}
+ if(toy&&hit(x,y,toy.x,toy.y-6,toy.id=='box'?20:16)&&(toy.id=='box'||!hit(x,y,c.x,floor()-24,9))){if(toy.id=='mouse'){if(c.act=='run')act('sit');Object.assign(toy,{pull:1,x0:toy.x,vx:0});held={id:'pull'}}else if(toy.id=='yarn'){held={id:'yarn',x:toy.x,y:toy.y,ox:0,oy:-above(),n:toy.n};toy=null;if(c.act=='run')act('sit')}else held={id:'drag',ox:toy.x-x,x0:x};return true}
  path=[[x,y]];return true}
 function move(x,y){if(path){path.push([x,y]);return}if(!held)return;
  if(held.id=='pull'){toy.x=clamp(x,Math.max(10,toy.x0-42),Math.min(W-10,toy.x0+42));toy.w=Math.abs(toy.x-toy.x0)/42;return}
@@ -56,7 +58,7 @@ function move(x,y){if(path){path.push([x,y]);return}if(!held)return;
 function up(){if(path){const p=path;path=null;gesture(p);return}const h=held,F=floor();held=null;if(!h)return;
  if(h.id=='pull'){toy.pull=0;const d=toy.x0-toy.x;if(Math.abs(d)>6){toy.vx=Math.sign(d)*(70+toy.w*190);toy.run=1;Sound.swoosh()}return}
  if(h.id=='drag'){if(!h.moved&&c.act=='inbox'){c.duck=1;Sound.tap()}return}
- if(h.y>lineY()+(G.tall?64:52)&&h.id!='yarn')return; // let go over the tray: put back
+ if(overTray(TOUCH.x,TOUCH.y))return; // let go over the tray: put back
  if(h.id=='crunch'||h.id=='fish'||h.id=='whip')foods.push({id:h.id,x:inX(h.x,14),y:h.y,vy:0,left:1});
  if(h.id=='yarn')toy={id:'yarn',x:clamp(h.x,8,W-8),y:Math.min(h.y,F-3),vx:clamp(TOUCH.vx,-330,330),vy:clamp(TOUCH.vy,-260,200),n:h.n||0,a:0};
  if(h.id=='mouse')toy={id:'mouse',x:inX(h.x),y:h.y,vx:0,vy:0,w:0};
@@ -82,7 +84,7 @@ function ate(id){gain('food',treat(id),YUM[id]);if(id=='whip'){creamNose=true;cr
 function tick(dt){const F=floor();c.t+=dt;if(cream&&clock>cream){cream=0;creamNose=false}
  for(const f of foods){if(f.y<F+2){f.vy+=520*dt;f.y=Math.min(F+2,f.y+f.vy*dt);if(f.y>=F+2)Sound.tap()}if(f.bye!=null)f.bye-=dt}foods=foods.filter(f=>f.left>0&&!(f.bye<=0));
  if(toy&&!toy.pull)rolling(dt,F);
- if(held&&held.id=='wand'){const h=held,ax=(h.x-h.fx)*60-h.vx*5,ay=(h.y+22-h.fy)*60-h.vy*5;h.vx+=ax*dt;h.vy+=ay*dt;h.fx=clamp(h.fx+h.vx*dt,3,W-3);h.fy=Math.min(F,h.fy+h.vy*dt);h.calm=Math.hypot(h.vx,h.vy)<45?h.calm+dt:0}
+ if(held&&held.id=='wand'){const h=held,ax=(h.x-h.fx)*60-h.vx*5,ay=(h.y+DANGLE-h.fy)*60-h.vy*5;h.vx+=ax*dt;h.vy+=ay*dt;h.fx=clamp(h.fx+h.vx*dt,3,W-3);h.fy=Math.min(F,h.fy+h.vy*dt);h.calm=Math.hypot(h.vx,h.vy)<45?h.calm+dt:0}
  (DO[c.act]||DO.rest)(dt,F);if(c.act=='sit'){think(F);celebrate()}}
 function rolling(dt,F){const o=toy,g=o.id=='yarn'?F:F+2,was=o.x;o.vy+=560*dt;o.y+=o.vy*dt;if(o.y>g){o.y=g;if(o.vy>70)Sound.tap();o.vy=o.id=='yarn'&&o.vy>50?-o.vy*.5:0}
  o.x+=o.vx*dt;const m=o.id=='box'?24:9;if(o.x<m||o.x>W-m){o.x=clamp(o.x,m,W-m);o.vx*=-.7;if(Math.abs(o.vx)>30)Sound.tap()}o.vx*=Math.exp(-dt*(o.id=='mouse'?.75:.9));if(Math.abs(o.vx)<8){o.vx=0;if(o.id=='mouse')o.w=0}if(o.a!=null)o.a+=(o.x-was)/6}
@@ -168,7 +170,7 @@ function board(off){const w=G.tall?W-16:Math.min(150,Math.round(W*.42)),ls=wrap(
  if(tab!='TRICKS'||p.fun){const n=tab=='TREATS'?p.food:p.fun,s=tab=='TREATS'?'HUNGRY':'PLAYFUL',Y=y+h+6;rect(x,Y,wide(s)+38,11,ID.ui,(i,j)=>i==0||j==0||j==10||i==wide(s)+37?.05:.8);say(s,x+4,Y+3,ID.ui,.15);for(let i=0;i<FULL;i++)ell(x+wide(s)+12+i*9,Y+5,2.6,2.6,ID.ui,i<n?.42:.55)}}
 function loose(){for(const f of foods){shadow(f.x+1,floor()+3,8,2);item(f.id,f.x,f.y-(f.id=='whip'?0:2),f)}if(toy&&!(toy.id=='box'&&c.act=='inbox')){shadow(toy.x+1,floor()+3,toy.id=='box'?24:9,3);item(toy.id,toy.x,toy.y,{...toy,d:toy.pull?Math.sign(toy.x0-toy.x)||1:Math.sign(toy.vx)||toy.d||1});if(toy.vx)toy.d=Math.sign(toy.vx);if(toy.pull)for(let i=0;i<5;i++)if(i/5<toy.w)rect(toy.x-9+i*4,toy.y-22,3,4,ID.glow,.7)}}
 function draw(){drawFront=c.act=='hopin';if(!drawFront)loose();drawWybie();if(drawFront)loose();
- if(held&&held.x!=null){if(held.id=='wand'){const h=held;line(h.x-12,h.y+16,h.x,h.y,ID.wood,.75,2);line(h.x,h.y,h.fx,h.fy,ID.steel,.75);item('feather',h.fx,h.fy,{sway:clamp(-h.vx/200,-.8,.8)})}else item(held.id,held.x,held.y,held)}
+ if(held&&held.x!=null){if(held.id=='wand'){const h=held;thing(()=>line(h.x-h.ox,h.y-h.oy,h.x,h.y,ID.wood,.8,3),0,0,W);line(h.x,h.y,h.fx,h.fy,ID.steel,.75);item('feather',h.fx,h.fy,{sway:clamp(-h.vx/200,-.8,.8)})}else item(held.id,held.x,held.y,held)}
  board(0);tray(0);if(pop&&clock-popAt<1.8){const w=wide(pop)+10,x=Math.round(clamp(c.x-w/2,4,W-w-4)),y=floor()-64-Math.min(4,(clock-popAt)*14);rect(x,y,w,13,ID.ui,(i,j)=>i==0||j==0||i==w-1||j==12?.05:.95);say(pop,x+5,y+4,ID.ui,.42)}}
 let drawFront=false;
 // the jump between his spot in the room and the counter up close
