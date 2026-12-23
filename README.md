@@ -1,1 +1,34 @@
-# black-cat-coffee
+# Black cat coffee
+
+A cozy pixel art coffee-making game for phones and iPads. Take an order, make the drink by hand, see how it turned out.
+
+## How it is put together
+
+Plain HTML, CSS and JavaScript. No packages, no build step, no image or sound files: everything is drawn and played by code. What is in this repository is exactly what the browser runs.
+
+`index.html` loads the scripts in this order, and the order matters:
+
+| File | What it holds |
+| --- | --- |
+| `js/data.js` | Drinks, syrups, cups, decorations, seasons. Edit this to add content; `at` is the stars needed to unlock. |
+| `js/engine.js` | The pixel painter, lettering, day and night colors |
+| `js/drink.js` | Glass, mug, jug, syrup bottle |
+| `js/cat.js` | The cat |
+| `js/scene.js` | Layout, café, window, weather, close-up props |
+| `js/sound.js` | All sounds and music |
+| `js/play.js` | Every hands-on step, scoring, moves between steps |
+| `js/game.js` | Orders, unlocks, saving, menus, main loop |
+
+`manifest.webmanifest` and `icons/` give the game its name and icon on a Home Screen. `.nojekyll` tells GitHub Pages to serve the files as they are.
+
+## Run it on your computer
+
+In this folder, run `python3 -m http.server`, then open http://localhost:8000.
+
+## Publish a change
+
+GitHub Pages serves the `main` branch. Anything merged into `main` is live a minute or two later.
+
+## Saved progress
+
+Progress is stored in the browser (`localStorage`, key `coffee-save`), so each device and browser keeps its own. Renaming that key or changing the web address starts everyone from zero.

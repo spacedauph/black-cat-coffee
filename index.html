@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Black cat coffee</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A cozy pixel art coffee-making game.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#130d24">
+<!-- Home Screen: opens full screen, with its own name and icon -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Coffee">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<canvas id="c" tabindex="0" role="application" aria-label="A small pixel art cafe with Wybie the black cat on the windowsill. Hold the space bar to do each step."></canvas>
+<div id="live" aria-live="polite"></div>
+<nav id="nav"></nav>
+<section id="sheet" hidden role="dialog"></section>
+<script src="js/data.js"></script><script src="js/engine.js"></script><script src="js/drink.js"></script><script src="js/cat.js"></script><script src="js/scene.js"></script><script src="js/sound.js"></script><script src="js/play.js"></script><script src="js/game.js"></script>
+</body></html>
