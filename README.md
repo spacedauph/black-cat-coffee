@@ -18,6 +18,7 @@ Plain HTML, CSS and JavaScript. No packages, no build step, no image or sound fi
 | `js/scene.js` | Layout, café, window, weather, close-up props |
 | `js/sound.js` | All sounds and music |
 | `js/card.js` | Picture cards: a finished drink as a framed photo to send or save |
+| `js/hints.js` | How much the game explains: instructions the first time only, then the small moving hand after a pause |
 | `js/play.js` | Every hands-on step, scoring, moves between steps |
 | `js/wybie.js` | Treats, toys, tricks and naps for the cat, and how he warms up |
 | `js/mine.js` | Designing your own drink, and mood orders |

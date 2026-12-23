@@ -71,8 +71,8 @@ function moodOrder(){const pool=MOODS.filter(m=>moodFits(m)&&m.id!=lastMood).fla
 const newOrder=()=>showOrder(save.made.length>2&&Math.random()<.3?moodOrder():randomOrder());
 let idea=null,ideaFor=null; // what has been picked so far, and for which order
 function showMood(o){const m=moodOf(o);if(ideaFor!=o){ideaFor=o;idea=cleanDrink({hot:0,ice:6,fill:'MILK'})}
- const make=()=>{const r=cleanDrink({...idea,id:'mood',name:m.name,cup:''});begin({...ownOrder(r),id:'mood-'+m.id,m:m.id})};
- openSheet(m.say,null,'',[T('NO RECIPE THIS TIME. WHAT WOULD YOU MAKE?',{c:'#85443a',max:sheetW()-50}),box('gap'),chooser(idea,()=>showMood(o)),
+ const make=()=>{learn('menu:mood');const r=cleanDrink({...idea,id:'mood',name:m.name,cup:''});begin({...ownOrder(r),id:'mood-'+m.id,m:m.id})};
+ openSheet(m.say,null,'',[...(knows('menu:mood')?[]:[T('NO RECIPE THIS TIME. WHAT WOULD YOU MAKE?',{c:'#85443a',max:sheetW()-50}),box('gap')]),chooser(idea,()=>showMood(o)),
   box('row',btn('MAKE IT',make,{cls:'go'}),btn('USE A DRINK I KNOW',()=>pickKnown(o)),btn('ANOTHER MOOD',()=>showOrder(moodOrder())))],'roomy')}
 // start from something on the menu, then change it or make it as it is
 function pickKnown(o){const known=[...save.own,...DRINKS.filter(d=>owned({kind:'drink',x:d})).map(d=>cleanDrink({...d,p:d.pumps?.[0],ice:d.ice?.[0]}))];
