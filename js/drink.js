@@ -87,5 +87,5 @@ function jug(sx,sy,ang,z=1){const co=Math.cos(ang),si=Math.sin(ang),I=ID;thing((
 function bottle(x,b,kind,z=1,press=0,dir=-1){const I=ID,s=SYRUPS[kind],R=v=>Math.round(v*z),dn=R(press*5);x=Math.round(x);b=Math.round(b);
  thing(()=>{cyl(x,b-R(42),R(11),R(40),I.choc,.55,R(11),R(2));cyl(x,b-R(49),R(5),R(8),I.choc,.6,R(10));cyl(x,b-R(54),R(5),R(5),I.cream,.75);rect(x-R(1),b-R(60)+dn,R(3),R(6)-dn,I.steel,.8);rect(dir<0?x-R(13):x-R(4),b-R(63)+dn,R(17),R(4),I.cream,(i,j)=>.95-j*.17/z);rect(dir<0?x-R(13):x+R(10),b-R(60)+dn,R(3),R(4),I.cream,.65)},b,x-R(18),x+R(18));
  const r=R(11)-1;for(let a=-r;a<=r;a++){const n=a/(r+1);for(let j=0;j<R(21);j++)put(x+a,b-R(34)+j+Math.round(R(2)*Math.sqrt(1-n*n)),I[s.l],(j==1||j==R(21)-2)?.4:.74-(n-face(x))**2*.3)}
- if(z>1.2||kind!='MOCHA'){const t=kind.slice(0,z>1.2?6:4),w=wide(t);if(w<r*2+1)say(t,x-(w>>1),b-R(24),I.choc,.1)}else ell(x,b-22,4,5,I.choc,(a,c)=>Math.abs(a-c*.3)<.22?.2:.58);
+ if(z>1.2){const ls=(s.n||kind).split(' '),y=b-R(34)+R(2)+((R(21)-ls.length*7+2)>>1);ls.forEach((l,i)=>say(l,x-(wide(l)>>1),y+i*7,I.choc,.1))}else ell(x,b-22,4,5,I.choc,(a,c)=>Math.abs(a-c*.3)<.22?.2:.58);
  rect(x-R(8),b-R(40),R(2),R(5),I.choc,.98)}
