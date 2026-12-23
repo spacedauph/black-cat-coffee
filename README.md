@@ -18,6 +18,7 @@ Plain HTML, CSS and JavaScript. No packages, no build step, no image or sound fi
 | `js/scene.js` | Layout, café, window, weather, close-up props |
 | `js/sound.js` | All sounds and music |
 | `js/play.js` | Every hands-on step, scoring, moves between steps |
+| `js/wybie.js` | Treats, toys, tricks and naps for the cat, and how he warms up |
 | `js/game.js` | Orders, unlocks, saving, menus, main loop |
 
 `manifest.webmanifest` and `icons/` give the game its name and icon on a Home Screen. `.nojekyll` tells GitHub Pages to serve the files as they are.

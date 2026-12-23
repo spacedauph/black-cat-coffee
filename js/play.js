@@ -200,16 +200,16 @@ function count(){const s=st(),v=val(),w=s.want(cur.o),good=scoreStep(key())>=99;
 /* ---------- the finger ---------- */
 const spot=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/unit,(e.clientY-r.top)/unit]};
 function let_go(){TOUCH.on=false;TOUCH.grab=null;auto=false}
-cv.addEventListener('pointerdown',e=>{Sound.wake();const[x,y]=spot(e);if(!sheet.hidden){if(mode=='home')closeSheet();return}if(trip||TOUCH.on)return;
- if(mode=='step'){Object.assign(TOUCH,{on:true,id:e.pointerId,x,y,px:x,py:y,sx:x,sy:y,vx:0,vy:0,t:e.timeStamp});const g=st().down(cur.g,x,y);TOUCH.grab=TOUCH.was=g||null;if(g){cur.ready=0;cur.touch=clock;try{cv.setPointerCapture(e.pointerId)}catch{}e.preventDefault();return}}
+cv.addEventListener('pointerdown',e=>{Sound.wake();const[x,y]=spot(e);if(!sheet.hidden){if(mode=='home'||mode=='visit')closeSheet();return}if(trip||TOUCH.on)return;
+ if(mode=='step'||mode=='visit'){Object.assign(TOUCH,{on:true,id:e.pointerId,x,y,px:x,py:y,sx:x,sy:y,vx:0,vy:0,t:e.timeStamp});if(mode=='visit'){try{cv.setPointerCapture(e.pointerId)}catch{}e.preventDefault();Visit.down(x,y);return}const g=st().down(cur.g,x,y);TOUCH.grab=TOUCH.was=g||null;if(g){cur.ready=0;cur.touch=clock;try{cv.setPointerCapture(e.pointerId)}catch{}e.preventDefault();return}}
  const pet=()=>{love=1;if(Math.random()<.4)Sound.meow();Sound.start('purr');clearTimeout(cv.purr);cv.purr=setTimeout(()=>Sound.stop('purr',.8),2600);announce('Wybie purrs');petCount()};
- if(mode!='home'&&!(mode=='step'&&st().view=='room')){if(wyb.up>.5&&Math.abs(x-peekX())<16&&Math.abs(y-peekY()+9)<16)pet();return}const[sx,sy]=G.sill;if(x>sx-28&&x<sx+30&&y>sy-46&&y<sy+6){if(!wyb.m)pet();return}
+ if(mode!='home'&&!(mode=='step'&&st().view=='room')){if(wyb.up>.5&&Math.abs(x-peekX())<16&&Math.abs(y-peekY()+9)<16)pet();return}if(mode=='home'&&!wyb.m&&Visit.onSign(x,y)){Sound.tap();Visit.open();return}const[sx,sy]=wybSpot();if(x>sx-28&&x<sx+30&&y>sy-46&&y<sy+6){if(!wyb.m)pet();return}
  if(Math.hypot(x-G.lx,y-G.ly+4)<20){lampOn=!lampOn;Sound.tap();return}
  const[wx,wy,ww,wh]=G.win;if(mode=='home'&&x>wx-4&&x<wx+ww+4&&y>wy-4&&y<wy+wh){if(y<wy+27&&hungPics().length)showBook('PICTURES');else showCafe('OUTSIDE')}});
-cv.addEventListener('pointermove',e=>{if(!TOUCH.on||e.pointerId!=TOUCH.id)return;for(const q of(e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e])){const[x,y]=spot(q),dt=Math.max(1,q.timeStamp-TOUCH.t)/1000;TOUCH.vx=go(TOUCH.vx,(x-TOUCH.x)/dt,.35);TOUCH.vy=go(TOUCH.vy,(y-TOUCH.y)/dt,.35);TOUCH.t=q.timeStamp;TOUCH.px=TOUCH.x;TOUCH.py=TOUCH.y;TOUCH.x=x;TOUCH.y=y;if(TOUCH.grab&&mode=='step'&&!trip){cur.touch=clock;st().move(cur.g,x,y,TOUCH.grab)}}});
-const lift=e=>{if(!TOUCH.on||e.pointerId!=TOUCH.id)return;const g=TOUCH.grab;if(e.timeStamp-TOUCH.t>90)TOUCH.vx=TOUCH.vy=0;TOUCH.on=false;TOUCH.grab=null;if(g&&mode=='step'){cur.touch=clock;st().up(cur.g,g)}};
+cv.addEventListener('pointermove',e=>{if(!TOUCH.on||e.pointerId!=TOUCH.id)return;for(const q of(e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e])){const[x,y]=spot(q),dt=Math.max(1,q.timeStamp-TOUCH.t)/1000;TOUCH.vx=go(TOUCH.vx,(x-TOUCH.x)/dt,.35);TOUCH.vy=go(TOUCH.vy,(y-TOUCH.y)/dt,.35);TOUCH.t=q.timeStamp;TOUCH.px=TOUCH.x;TOUCH.py=TOUCH.y;TOUCH.x=x;TOUCH.y=y;if(mode=='visit')Visit.move(x,y);if(TOUCH.grab&&mode=='step'&&!trip){cur.touch=clock;st().move(cur.g,x,y,TOUCH.grab)}}});
+const lift=e=>{if(!TOUCH.on||e.pointerId!=TOUCH.id)return;const g=TOUCH.grab;if(e.timeStamp-TOUCH.t>90)TOUCH.vx=TOUCH.vy=0;TOUCH.on=false;TOUCH.grab=null;if(mode=='visit')Visit.up();if(g&&mode=='step'){cur.touch=clock;st().up(cur.g,g)}};
 cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('keydown',e=>{if(e.key==' '){e.preventDefault();Sound.wake();if(!e.repeat&&mode=='step'&&!trip&&!cur.locked){auto=true;cur.ready=0}}});
+cv.addEventListener('keydown',e=>{if(e.key==' '){e.preventDefault();Sound.wake();if(!e.repeat&&mode=='visit')Visit.key();if(!e.repeat&&mode=='step'&&!trip&&!cur.locked){auto=true;cur.ready=0}}});
 const autoOff=()=>{if(!auto)return;auto=false;if(mode!='step')return;const s=st();if(s.autoUp)s.autoUp(cur.g);else if(!s.count){if(key()=='tamp'){if(val()>3)s.up(cur.g)}else if(val()>0)judge()}};
 cv.addEventListener('keyup',e=>{if(e.key==' ')autoOff()});cv.addEventListener('blur',autoOff);
 addEventListener('keydown',e=>{if(e.key=='Escape')closeSheet()});
@@ -220,9 +220,9 @@ addEventListener('resize',()=>{let_go();wyb.m='';wyb.ice=null;layout();if(mode==
    Going to or from the room, it pushes in or pulls back. The cup itself is carried from place to place. */
 let trip=null,camX=0,camY=0;
 // the far edge of the counter on screen. It climbs as the camera rises to look down into the cup
-const lineOf=n=>{if(n=='art'){const p=spotArt();return Math.round(G.tall?p.y-p.R*1.02:26)}if(n=='done'&&D.art){const p=donePose();return Math.round(G.tall?p.b-p.R0*1.8:26)}return floorY()};
+const lineOf=n=>{if(n=='visit')return Visit.line();if(n=='art'){const p=spotArt();return Math.round(G.tall?p.y-p.R*1.02:26)}if(n=='done'&&D.art){const p=donePose();return Math.round(G.tall?p.b-p.R0*1.8:26)}return floorY()};
 const peekY=()=>camY||floorY();
-const viewOf=n=>n=='home'?'room':n=='done'?'near':STEPS[n].view;
+const viewOf=n=>n=='home'?'room':n=='done'||n=='visit'?'near':STEPS[n].view;
 function travel(from,to,oldD){if(!from){trip=null;return}trip={from,to,t:0,dur:still?.01:viewOf(from)==viewOf(to)?.75:.95,g:STEPS[from]&&trip_g,D:oldD||null,cam:camX,y:camY||floorY()};Sound.swoosh()}
 let trip_g=null; // the last step's state, so its props can leave the way they were
 const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
@@ -233,11 +233,12 @@ let mixL,mixLW;
 // e = 0 is the room, e = 1 is the close-up. The room grows toward the cup while the close-up appears through it
 function blendBase(e){roomBase();const rM=M.slice(),rS=S.slice();nearBase();if(!mixL||mixL.length!=W*H){mixL=new Float32Array(W*H);mixLW=new Float32Array(W*H)}const z=1+e*1.15,fx=G.cup,fy=G.base-G.ch*.5,a=sm((e-.25)/.6)*1.02,l=BG.room,n=BG.near;
  for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){if(a>(BAY[(y&3)*4+(x&3)]+.5)/16){mixL[i]=n.L[i];mixLW[i]=0;continue}const X=clamp(Math.round(fx+(x-fx)/z),0,W-1),q=clamp(Math.round(fy+(y-fy)/z),0,H-1)*W+X;M[i]=rM[q];S[i]=rS[q];mixL[i]=l.L[q];mixLW[i]=l.LW[q]}L=mixL;LW=mixLW}
-const poseOf=(n,g)=>n=='home'?{...roomCup(),o:{straw:1.4}}:n=='done'?donePose():STEPS[n].pose?STEPS[n].pose(g):null;
+const poseOf=(n,g)=>n=='home'?{...roomCup(),o:{straw:1.4}}:n=='done'?donePose():STEPS[n]?.pose?STEPS[n].pose(g):null;
 const filterOf=(n,g)=>STEPS[n]&&STEPS[n].filter?STEPS[n].filter(g):null;
 const drawCup=(p,d,x=0,y=0)=>vessel(p.x+x,p.b+y,p.h,d,p.o||{});
 const drawFilter=(f,x=0,y=0)=>basket(f[0]+x,f[1]+y,spotBench().z,f[2],f[3]);
 function scenery(n,g,x,y,cup,d=D){ // one step or place, shifted by x and y. cup=false when the cup is being carried
+ if(n=='visit')return;
  if(n=='home'){shadow(G.jug[0]+14+x,G.jug[1],17,4);jug(G.jug[0]-1+x,G.jug[1]-26+y,0);shadow(G.cup+2+x,G.base+2,27,5);if(cup)drawCup(poseOf(n),d,x,y);return}
  if(n=='done'){const p=donePose();shadow(p.x+4+x,p.b+3,Math.round(p.h*.28),6);if(cup)drawCup(p,d,x,y);return}
  const s=STEPS[n],f=filterOf(n,g);s.back(g,x,y);if(f&&cup!='nofilter')drawFilter(f,x,y);let r=null;if(s.pose&&cup)r=drawCup(s.pose(g),d,x,y);s.front&&s.front(g,x,y,r)}
@@ -285,8 +286,8 @@ function doneCard(){const t=G.tall,p=donePose(),I=ID,age=clock-doneAt,n=Math.min
 function homeCard(off){const g=nextGift(),b=g?'NEXT GIFT IN '+g:'ALL GIFTS FOUND',w=wide(b)+11,y=6-Math.round(off);card(5,y,w,21);rect(5+w/2-6,y-3,12,5,ID.steel,(i,j)=>.9-j*.15);say('* '+save.stars,10,y+5,ID.ui,.42);say(b,10,y+13,ID.ui,.15)}
 function helper(){const s=st(),idle=clock-cur.touch;if(TOUCH.grab||auto||cur.locked||cur.ready||idle<1||adviceKind()!='go')return;const t=((idle-1)/1.9)%1,p=s.hint(cur.g,t);if(p&&t<.92)hand(p[0],p[1],t>.08&&t<.86)}
 function frame(){if(!W||!bM)return;tick++;O.fill(0);obj=uid=0;
- if(trip){drawTrip();const e=clamp(trip.t/trip.dur),{from,to}=trip;if(from=='home')homeCard(e*60);if(to=='home')homeCard((1-e)*60);if(cur&&mode=='step'){const b=ticket(from=='home'?(1-ease(e))*110:0);if(STEPS[from]&&e<.4)hud(from,trip.g,ease(e*2.5),b);if(e>.55)hud(to,cur.g,1-ease((e-.55)/.45),b)}}
- else{const n=mode=='step'?key():mode;if(viewOf(n)=='near')camY=lineOf(n);if(n=='art')artScene(cur.g);else{viewOf(n)=='near'?nearBase():roomBase();if(viewOf(n)=='near')wybPeek();scenery(n,cur?.g,0,0,true)}if(viewOf(n)=='room')wybCounter();if(mode=='home')homeCard(0);else if(mode=='done'){doneCard();wybSneak()}else{hud(n,cur.g,0,ticket());helper()}}
+ if(trip){drawTrip();const e=clamp(trip.t/trip.dur),{from,to}=trip;if(from=='home')homeCard(e*60);if(to=='home')homeCard((1-e)*60);if(from=='visit'||to=='visit')Visit.fly();if(cur&&mode=='step'){const b=ticket(from=='home'?(1-ease(e))*110:0);if(STEPS[from]&&e<.4)hud(from,trip.g,ease(e*2.5),b);if(e>.55)hud(to,cur.g,1-ease((e-.55)/.45),b)}}
+ else{const n=mode=='step'?key():mode;if(viewOf(n)=='near')camY=lineOf(n);if(n=='art')artScene(cur.g);else{viewOf(n)=='near'?nearBase():roomBase();if(viewOf(n)=='near')wybPeek();scenery(n,cur?.g,0,0,true)}if(viewOf(n)=='room')wybCounter();if(mode=='home'){homeCard(0);Visit.sign()}else if(mode=='visit')Visit.draw();else if(mode=='done'){doneCard();wybSneak()}else{hud(n,cur.g,0,ticket());helper()}}
  paint(buf);ctx.putImageData(img,0,0)}
 function update(dt){clock+=dt;if(!trip)wybTick(dt);else if(wyb.m)viewOf(trip.to)=='near'?wyb.m='':wybTick(dt);love=Math.max(0,love-dt*.42);D.ice.forEach((a,i)=>D.ice[i]=a+dt);if(trip){if((trip.t+=dt)>=trip.dur){if(trip.from!='grind'||trip.to!='tamp')camX=viewOf(trip.from)=='near'&&viewOf(trip.to)=='near'?trip.cam+W*1.15:trip.cam;camX%=W*40;trip=null;wyb.up=0;wyb.till=-9;if(cur)cur.touch=clock}else return}
- if(mode!='step')return;const s=st();trip_g=cur.g;s.tick(cur.g,dt);if(mode!='step')return;if(auto&&!cur.locked)s.auto(cur.g,dt);if(touched()!=!!cur.shown){cur.shown=touched();buttons()}if(cur.ready&&clock>cur.ready&&!wyb.m&&!TOUCH.grab&&!auto&&sheet.hidden)nextStep()}
+ if(mode=='visit')return Visit.tick(dt);if(mode!='step')return;const s=st();trip_g=cur.g;s.tick(cur.g,dt);if(mode!='step')return;if(auto&&!cur.locked)s.auto(cur.g,dt);if(touched()!=!!cur.shown){cur.shown=touched();buttons()}if(cur.ready&&clock>cur.ready&&!wyb.m&&!TOUCH.grab&&!auto&&sheet.hidden)nextStep()}

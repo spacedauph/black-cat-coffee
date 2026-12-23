@@ -1,7 +1,7 @@
 /* GAME: orders, the steps, scoring, unlocks, saving, menus and the main loop */
 /* ---------- saving: this device always, and the player's account when the page offers it ---------- */
-const FRESH={v:1,t:0,stars:0,got:[],found:[],made:[],best:{},art:{},pics:[],cup:'heart',decor:{wall:'print',lamp:'rose',lights:'none',bed:'sage',counter:'none'},out:{season:'AUTO',time:'AUTO',sky:'AUTO'},snd:true,mus:true};
-const tidy=s=>{s=s&&typeof s=='object'?s:{};const o={...FRESH,...s,decor:{...FRESH.decor,...s.decor},out:{...FRESH.out,...s.out},best:{...s.best},art:{...s.art}};o.stars=Math.max(0,+o.stars||0);o.pics=(Array.isArray(o.pics)?o.pics:[]).filter(p=>p&&typeof p.a=='string'&&p.a);o.got=Array.isArray(o.got)?o.got.map(String):[];o.found=Array.isArray(o.found)?o.found.filter(k=>SECRETS[k]):[];o.made=(Array.isArray(o.made)?o.made:[]).filter(m=>m&&DRINKS.some(d=>d.id==m.d)).slice(-60);return o};
+const FRESH={v:1,t:0,stars:0,got:[],found:[],made:[],best:{},art:{},pics:[],pal:{},cup:'heart',decor:{wall:'print',lamp:'rose',lights:'none',bed:'sage',counter:'none'},out:{season:'AUTO',time:'AUTO',sky:'AUTO'},snd:true,mus:true};
+const tidy=s=>{s=s&&typeof s=='object'?s:{};const o={...FRESH,...s,decor:{...FRESH.decor,...s.decor},out:{...FRESH.out,...s.out},best:{...s.best},art:{...s.art}};o.stars=Math.max(0,+o.stars||0);o.pal=Visit.tidyPal(o.pal);o.pics=(Array.isArray(o.pics)?o.pics:[]).filter(p=>p&&typeof p.a=='string'&&p.a);o.got=Array.isArray(o.got)?o.got.map(String):[];o.found=Array.isArray(o.found)?o.found.filter(k=>SECRETS[k]):[];o.made=(Array.isArray(o.made)?o.made:[]).filter(m=>m&&DRINKS.some(d=>d.id==m.d)).slice(-60);return o};
 let save=tidy(),cloud=null,cloudBusy=false,cloudDirty=false;
 try{save=tidy(JSON.parse(localStorage.getItem('coffee-save')))}catch{}
 async function pushCloud(){cloudDirty=true;if(!cloud||cloudBusy)return;cloudBusy=true;while(cloudDirty){cloudDirty=false;try{await cloud.set(JSON.parse(JSON.stringify(save)))}catch{break}}cloudBusy=false}
@@ -36,8 +36,9 @@ const box=(cls,...kids)=>{const d=document.createElement('div');d.className=cls;
 const announce=s=>$('live').textContent=s.toLowerCase();
 
 /* ---------- buttons along the bottom: only for choices, never for making the drink ---------- */
-function buttons(){nav.className=mode=='step'||mode=='done'&&D.art?'making':'';
+function buttons(){nav.className=mode=='step'||mode=='visit'||mode=='done'&&D.art?'making':'';
  if(mode=='home')return nav.replaceChildren(btn('NEW ORDER',()=>showOrder(randomOrder()),{cls:'go',max:roomyNav()?999:50}),btn('FREE POUR',freePour,{max:roomyNav()?999:50}),btn('DRINKS',()=>showBook('DRINKS')),btn('MY CAFE',()=>showCafe('CUPS')));
+ if(mode=='visit')return nav.replaceChildren(...Visit.navButtons());
  if(mode=='done')return nav.replaceChildren(btn('DONE',leaveDone,{cls:'go'}),...(D.art&&!cur.hung?[btn('HANG IT UP',()=>{cur.hung=1;hangUp(small(D.art));Sound.art(true);react('happy');announce('Hung across the window');buttons()})]:[]));
  const started=touched(),list=[];
  if(cur.free)return nav.replaceChildren(...(started?[btn('HANG IT UP',()=>{hangUp(small(D.art));Sound.art(true);quit()},{cls:'go'}),btn('CLEAR',()=>{cur.redo=1;redo()}),btn('LEAVE',quit)]:[btn('QUIT',quit)]));
@@ -64,7 +65,7 @@ function nextStep(){if(trip)return;Sound.hush();const was=key();if(cur.i+1>=cur.
 function redo(){const u=JSON.parse(cur.undo);D=u.D;cur.n=u.n;delete cur.v[key()];if(key()=='steam')cur.foam=0;if(key()=='art')cur.art=null;cur.redo=0;enter(null,null,true)}
 function quit(){if(trip)return;const was=key();trip_g=cur.g;cur=null;goHome(was)}
 function finish(was){const p=cur.steps.map(scoreStep),avg=p.reduce((a,b)=>a+b,0)/p.length;cur.p=p;cur.stars=Math.min(starsFor(avg),Math.min(...p)<40?4:5);const o=cur.o;cur.tip=cur.steps.map((n,i)=>[p[i],tipFor(n)]).sort((a,b)=>a[0]-b[0])[0][1]||'EVERY STEP WAS SPOT ON.';
- cur.first=!save.best[o.id];if(o.a&&o.a!='free')save.art[o.a]=Math.max(save.art[o.a]||0,p[cur.steps.indexOf('art')]);save.stars+=cur.stars;save.best[o.id]=Math.max(save.best[o.id]||0,cur.stars);cur.sec=pickSecret();cur.secHit=0;creamNose=false;save.made.push({d:o.id,k:cur.sec&&cur.sec!='nose'?1:0,s:cur.stars,c:save.cup,p:D.p,y:D.syr,m:+D.milk.toFixed(2),i:D.ice.length,w:+D.whip.toFixed(2),u:D.dust,g:D.good?1:0,...(D.art?{a:small(D.art)}:{}),t:Date.now()});save.made=save.made.slice(-60);cur.gifts=claim();keep();
+ cur.first=!save.best[o.id];if(o.a&&o.a!='free')save.art[o.a]=Math.max(save.art[o.a]||0,p[cur.steps.indexOf('art')]);save.stars+=cur.stars;save.best[o.id]=Math.max(save.best[o.id]||0,cur.stars);cur.sec=pickSecret();cur.secHit=0;creamNose=false;save.made.push({d:o.id,k:cur.sec&&cur.sec!='nose'?1:0,s:cur.stars,c:save.cup,p:D.p,y:D.syr,m:+D.milk.toFixed(2),i:D.ice.length,w:+D.whip.toFixed(2),u:D.dust,g:D.good?1:0,...(D.art?{a:small(D.art)}:{}),t:Date.now()});save.made=save.made.slice(-60);cur.gifts=claim();Visit.drink();keep();
  mode='done';doneAt=clock+.55;starsShown=0;let_go();trip_g=cur.g;travel(was,'done');buttons();announce(cur.stars+' stars. '+recapRows().map(r=>r[0]+' '+r[1]+(r[2]?' perfect':'')).join(', ')+'. '+cur.tip)}
 function leaveDone(){if(cur.sec&&cur.sec!='nose')found(cur.sec);creamNose=false;const g=cur.gifts||[];cur=null;goHome('done');if(g.length)setTimeout(()=>mode=='home'&&showGift(g),900)}
 const fromMade=m=>newDrink({hot:drinkOf({id:m.d}).hot,fill:drinkOf({id:m.d}).fill,top:drinkOf({id:m.d}).top,p:clamp(+m.p||0,0,6),syr:SYRUPS[m.y]?m.y:'MOCHA',shot:1,milk:clamp(+m.m||0),ice:Array(clamp(m.i|0,0,9)).fill(9),whip:clamp(+m.w||0,0,1.3),dust:clamp(m.u|0,0,6),good:m.g,paw:m.k?1:0,art:typeof m.a=='string'&&m.a?m.a:null,skin:CUPS.find(c=>c.id==m.c)||CUPS[0]});
