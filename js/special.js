@@ -47,11 +47,11 @@ function board(off=0){const s=save.special;if(!s)return;const I=ID,[x0,b]=boardA
 
 /* ---------- decorations from the card that move ---------- */
 const clockAt=()=>{const[x,y,w]=G.art;return[Math.round(x+w/2),y+1]};
-// the still part of the cat clock hangs with the other wall art. This is its eyes, hands and tail
+// the still part of the cat clock hangs with the other wall art. This is its eyes, hands and tail (which hangs behind the machine)
 function clockLife(){const[x,y]=clockAt(),I=ID,t=still?0:Math.sin(clock*3.1),n=new Date(),m=n.getMinutes()/60*6.283-1.571,h=(n.getHours()%12+n.getMinutes()/60)/12*6.283-1.571;
  for(const s of[-1,1])rect(x+s*4-1+Math.round(t),y+6,2,3,I.cat,.03);
  line(x,y+19,x+Math.cos(m)*5,y+19+Math.sin(m)*5,I.choc,.2);line(x,y+19,x+Math.cos(h)*3,y+19+Math.sin(h)*3,I.pink,.5);
- for(let j=0;j<9;j++){const o=Math.round(t*(j/8)**1.4*6);rect(x-1+o,y+27+j,3,1,I.cat,j==8?.6:.42)}}
+ for(let j=0;j<9;j++){const o=Math.round(t*(j/8)**1.4*6);for(let i=-1;i<2;i++)if(bM[(y+27+j)*W+x+o+i]==I.wall)put(x+o+i,y+27+j,I.cat,j==8?.6:.42)}}
 function clockStill(){const[x,y]=clockAt(),I=ID;catShape(()=>{for(const s of[-1,1])for(let j=0;j<6;j++)rect(s<0?x-8:x+8-Math.min(5,j+1)+1,y-1+j,Math.min(5,j+1),1,I.cat,.36);ell(x,y+7,8,5.6,I.cat,.36);ell(x,y+19,8,8.4,I.cat,.36)},x-12,x+13);
  for(const s of[-1,1]){ell(x+s*4,y+7,2.4,2.2,I.glow,.75);put(x+s*4,y-1,I.pink,.4)}rect(x-1,y+10,3,1,I.pink,.7);
  ell(x,y+19,6,6,I.cream,.92);for(let i=0;i<4;i++)put(x+Math.round(Math.cos(i*1.571)*5),y+19+Math.round(Math.sin(i*1.571)*5),I.choc,.3);for(const s of[-1,1])ell(x+s*3,y+12,2,1.4,I.pink,.62);rect(x-1,y+12,2,2,I.gold,.8)}

@@ -5,7 +5,7 @@ const SHOT=[144,142],PAPER=[160,200],BLOW=7; // sizes in dots, and how many pixe
 const dayOf=t=>new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}).toUpperCase();
 // drinks without latte art stand on the counter, with Wybie on the windowsill
 function cardCafe(d,stars){const keep=bM;Object.assign(G,{tall:false,big:false,C:104,edge:136,base:128,lx:42,ly:22,mx:-300,bx:-300,ax:122,ay:112,cup:42,win:[70,14,64,66],art:[0,0,0,0],sill:[102,83]});
- try{room(false);bM=M.slice();weather();drawString();glows()}finally{bM=keep}
+ try{room(false);bM=M.slice();weather();decorLife();drawString();glows()}finally{bM=keep}
  drawCat(...G.sill,{bed:decor.bed,pose:'sit',eyes:stars>=5?'shut':'half',love:stars>=5?.6:0});
  shadow(44,130,27,5);vessel(d.hot?40:42,128,d.hot?92:d.whip>.02?84:98,d,{straw:1.24})}
 // latte art is seen from above, with Wybie peeking over the far side of the counter

@@ -19,6 +19,7 @@ Plain HTML, CSS and JavaScript. No packages, no build step, no image or sound fi
 | `js/sound.js` | All sounds and music |
 | `js/card.js` | Picture cards: a finished drink as a framed photo to send or save |
 | `js/play.js` | Every hands-on step, scoring, moves between steps |
+| `js/wybie.js` | Treats, toys, tricks and naps for the cat, and how he warms up |
 | `js/mine.js` | Designing your own drink, and mood orders |
 | `js/special.js` | Today's special: the chalkboard, the stamp card, the decorations it earns |
 | `js/game.js` | Orders, unlocks, saving, menus, main loop |

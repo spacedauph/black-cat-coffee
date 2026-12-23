@@ -105,7 +105,7 @@ function weather(){const [wx,wy,ww,wh]=G.win,I=ID,open=(m)=>m==I.sky||m==I.city|
 function machineSteam(){if(still)return;const [x,y]=G.steam;for(let i=0;i<34;i++){const a=(i/34+clock*.16)%1,p=a*30,sx=x+Math.sin(a*7+clock*1.3+(i&1)*2.4)*(1+a*4)+(i%3-1),q=Math.round(y-p)*W+Math.round(sx);if(hash(i,2)>a*.85&&q>0)S[q]=Math.min(.95,S[q]+.3*(1-a))}}
 // a folded paper star on its thread
 const paperStar=(x,y,tw)=>{rect(x,y,1,3,ID.choc,.4);art(STAR,x-3,y+3,ID.gold,(i,j)=>i<3?.72+tw*.25:.6+tw*.2)};
-function glows(){const I=ID;decorLife();
+function glows(){const I=ID;
  if(decor.lights!='none')lightSpots().forEach(([x,y],i)=>{const tw=still?.7:.62+.3*Math.sin(clock*1.3+i*2.4);if(decor.lights=='fairy'){put(x,y+1,I.glow,tw);put(x,y+2,I.glow,tw-.15);for(const[a,b]of[[-1,2],[1,2],[0,4],[-1,1],[1,1],[0,3]])lighten(x+a,y+b,.2,I.wall)}else if(decor.lights=='stars'){if(i%2)paperStar(x,y,tw)}else{const m=[I.pink,I.gold,I.teal][i%3];ell(x,y+4,3,3.4,m,(a,b)=>.72+tw*.2-a*a*.25);rect(x-1,y,3,1,I.choc,.4)}});
  if(decor.counter=='candle'){const x=G.ax,y=G.ay-20,f=still?0:Math.round(Math.sin(clock*9)*.6);rect(x,y-3,1,4,I.glow,.95);put(x+f,y-4,I.glow,.7);put(x-1,y-1,I.glow,.5);put(x+1,y-1,I.glow,.5);for(let j=-9;j<10;j++)for(let i=-9;i<10;i++){const d=Math.hypot(i,j);if(d<9)lighten(x+i,y+j,(1-d/9)*.14,I.wall)}}
  if(!still&&lampOn&&isDim())for(let i=0;i<14;i++){const x=G.lx+(hash(i,1)-.5)*76+Math.sin(clock*.3+i)*5,y=G.ly+12+(hash(i,2)*70+clock*(1+hash(i,5)))%70;lighten(x,y,.22,I.wall)}
