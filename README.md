@@ -17,6 +17,7 @@ Plain HTML, CSS and JavaScript. No packages, no build step, no image or sound fi
 | `js/cat.js` | The cat |
 | `js/scene.js` | Layout, café, window, weather, close-up props |
 | `js/sound.js` | All sounds and music |
+| `js/card.js` | Picture cards: a finished drink as a framed photo to send or save |
 | `js/play.js` | Every hands-on step, scoring, moves between steps |
 | `js/game.js` | Orders, unlocks, saving, menus, main loop |
 
