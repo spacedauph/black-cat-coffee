@@ -40,10 +40,11 @@ function buttons(){nav.className=mode=='step'||mode=='done'&&D.art?'making':'';
  if(mode=='home')return nav.replaceChildren(btn('NEW ORDER',()=>showOrder(randomOrder()),{cls:'go',max:roomyNav()?999:50}),btn('FREE POUR',freePour,{max:roomyNav()?999:50}),btn('DRINKS',()=>showBook('DRINKS')),btn('MY CAFE',()=>showCafe('CUPS')));
  if(mode=='done')return nav.replaceChildren(btn('DONE',leaveDone,{cls:'go'}),...(D.art&&!cur.hung?[btn('HANG IT UP',()=>{cur.hung=1;hangUp(small(D.art));Sound.art(true);react('happy');announce('Hung across the window');buttons()})]:[]));
  const started=touched(),list=[];
- if(cur.free)return nav.replaceChildren(...(started?[btn('HANG IT UP',()=>{hangUp(small(D.art));Sound.art(true);quit()},{cls:'go'}),btn('CLEAR',()=>{cur.redo=1;redo()}),btn('LEAVE',quit)]:[btn('QUIT',quit)]));
-if(started)list.push(btn('NEXT',nextStep,{cls:'go'}));if(started&&cur.redo)list.push(btn('REDO',redo));if(!started){if(key()=='art'){const free=cur.o.a=='free';list.push(btn(free?'POUR A '+artOf(cur.asked).name:'FREE POUR',()=>{if(trip)return;cur.asked=cur.asked||cur.o.a;cur.o.a=free?cur.asked:'free';cur.g=st().start();fresh();buttons();announce(advice())}))}list.push(btn('QUIT',quit))}nav.replaceChildren(...list)}
+ const undo=key()=='art'&&cur.g.past?.length&&cur.o.a=='free'?[btn('UNDO',()=>STEPS.art.undo(cur.g))]:[];
+ if(cur.free)return nav.replaceChildren(...(started?[btn('HANG IT UP',()=>{hangUp(small(D.art));Sound.art(true);quit()},{cls:'go',max:roomyNav()?999:50}),...undo,btn('CLEAR',()=>{cur.redo=1;redo()}),btn('LEAVE',quit)]:[btn('QUIT',quit)]));
+if(started)list.push(btn('NEXT',nextStep,{cls:'go'}));list.push(...undo);if(started&&cur.redo)list.push(btn('REDO',redo));if(!started){if(key()=='art'){const free=cur.o.a=='free';list.push(btn(free?'POUR A '+artOf(cur.asked).name:'FREE POUR',()=>{if(trip)return;cur.asked=cur.asked||cur.o.a;cur.o.a=free?cur.asked:'free';cur.g=st().start();fresh();buttons();announce(advice())}))}list.push(btn('QUIT',quit))}nav.replaceChildren(...list)}
 
-const roomyNav=()=>innerWidth>520,small=t=>packArt(shrink(readArt(t),48));
+const roomyNav=()=>innerWidth>520,small=t=>{const f=readArt(t);return packArt(shrink(f,f.n/2))}; // half size is plenty for keeping
 
 /* ---------- playing an order ---------- */
 // free pour: a finished coffee, a full jug, and no order
