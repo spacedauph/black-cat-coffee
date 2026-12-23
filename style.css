@@ -9,6 +9,7 @@ nav{position:fixed;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom,0px
 nav>*{pointer-events:auto}
 button{min-height:46px;min-width:44px;padding:6px 12px;border:0;border-radius:0;cursor:pointer;display:grid;place-items:center;background:#efd6ac;box-shadow:inset 0 calc(-2*var(--p)) 0 #cfa98a,inset 0 var(--p) 0 #fff5d6,0 0 0 var(--p) #1d1433;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 button.go{background:#a33c5c;box-shadow:inset 0 calc(-2*var(--p)) 0 #6b2448,inset 0 var(--p) 0 #d95f70,0 0 0 var(--p) #1d1433}
+nav button{flex:none}
 nav .go{flex:0 1 210px;touch-action:none}
 button:active,button.on{transform:translateY(var(--p));filter:brightness(.88)}
 button:focus-visible{outline:3px solid #ffd268;outline-offset:4px}
@@ -40,5 +41,5 @@ button:focus-visible{outline:3px solid #ffd268;outline-offset:4px}
 nav button{animation:pop .2s steps(4) backwards}
 @keyframes pop{from{transform:translateY(24px);opacity:0}}
 @media(prefers-reduced-motion:reduce){#sheet:not([hidden]),nav button{animation:none}}
-@media(orientation:landscape){nav.making{justify-content:flex-start}nav.making .go{flex:0 0 130px}}
+@media(orientation:landscape){nav.making{justify-content:flex-start}nav.making .go{flex:none;min-width:130px}}
 .gap{height:20px}

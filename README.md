@@ -13,7 +13,7 @@ Plain HTML, CSS and JavaScript. No packages, no build step, no image or sound fi
 | `js/data.js` | Drinks, latte art patterns, syrups, cups, decorations, seasons. Edit this to add content; `at` is the stars needed to unlock. |
 | `js/engine.js` | The pixel painter, lettering, day and night colors |
 | `js/drink.js` | Glass, mug, jug, syrup bottle |
-| `js/latte.js` | Latte art: how poured milk spreads and folds, and how a picture is judged |
+| `js/latte.js` | Latte art: how poured milk spreads and folds, how a picture is judged, and the pictures hung across the window |
 | `js/cat.js` | The cat |
 | `js/scene.js` | Layout, café, window, weather, close-up props |
 | `js/sound.js` | All sounds and music |

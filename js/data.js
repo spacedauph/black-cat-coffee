@@ -23,6 +23,7 @@ const ARTS=[
  {id:'heart',name:'HEART',pours:[[0,-.12,.5]],area:[.13,.5],layers:1},
  {id:'tulip',name:'TULIP',pours:[[0,.36,.34],[0,-.02,.32],[0,-.4,.3]],area:[.14,.5],layers:3},
  {id:'leaf',name:'LEAF',wiggle:[.46,-.54,.62,10],area:[.1,.6],layers:4,lean:.5}];
+const FREE={id:'free',name:'FREE POUR',free:1}; // no plan and no wrong answer
 const CUPS=[
  {id:'heart',name:'HEART CUP',at:0,art:'heart',body:'cream',straw:['pink','cream']},
  {id:'cat',name:'WYBIE CUP',at:3,art:'cat',body:'gold',straw:['cat','gold'],ink:'cat'},
